@@ -89,3 +89,12 @@ FINAL MVP DECISIONS
 PROGRESS LOG (add)
 - [x] Phase 1 Step 5: risks reviewed, MVP locked
 - [x] PHASE 1 COMPLETE
+
+
+- [x] PHASE 2 COMPLETE: Node 24 LTS, VS Code, Git, Expo SDK 58 project in C:\Dev\PresyoCheck\mobile, GitHub repo "presyocheck" (private)
+
+ENVIRONMENT NOTES
+- Project lives in C:\Dev\PresyoCheck (NOT inside OneDrive)
+- Run the app: cd C:\Dev\PresyoCheck\mobile, then: npx expo start
+- Known harmless error: src/components/app-tabs.web.tsx (template, web only)
+- Save routine: git add . / git commit -m "message" / git push
