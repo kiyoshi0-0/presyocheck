@@ -1,74 +1,67 @@
-// src/app/index.tsx
-// TEMPORARY design preview screen. Sample values only, not real prices.
-
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+// src/app/index.tsx  (Home screen)
+import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
-import { StatusBadge } from '../components/ui/status-badge';
-import { colors, fontSize, radius, spacing, storeColors } from '../constants/design';
+import { ProductCard } from '../components/product-card';
+import { colors, fontSize, radius, spacing } from '../constants/design';
+import { categories, sampleProducts } from '../data/sample-data';
 
-type StoreRowProps = { name: string; dot: string; price: string; cheapest?: boolean };
-
-function StoreRow({ name, dot, price, cheapest }: StoreRowProps) {
-  return (
-    <View style={[styles.storeRow, cheapest && styles.storeRowCheapest]}>
-      <View style={[styles.dot, { backgroundColor: dot }]} />
-      <Text style={styles.storeName}>{name}</Text>
-      {cheapest && <Text style={styles.cheapestTag}>Cheapest</Text>}
-      <Text style={styles.storePrice}>{price}</Text>
-    </View>
-  );
-}
-
-export default function DesignPreview() {
+export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const [added, setAdded] = useState(false);
+  const router = useRouter();
 
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={{
         paddingTop: insets.top + spacing.lg,
-        paddingBottom: insets.bottom + spacing.xxl,
-        paddingHorizontal: spacing.lg,
+        paddingBottom: spacing.xxl,
       }}
     >
-      <Text style={styles.title}>PresyoCheck</Text>
-      <Text style={styles.subtitle}>Design preview (sample values only)</Text>
+      <View style={styles.padded}>
+        <Text style={styles.title}>PresyoCheck</Text>
+        <Text style={styles.tagline}>Find the lowest price. Shop smarter.</Text>
 
-      <Text style={styles.heading}>Price badges</Text>
-      <View style={styles.badgeRow}>
-        <StatusBadge status="verified" />
-        <StatusBadge status="user_submitted" />
-        <StatusBadge status="outdated" />
-        <StatusBadge status="no_price" />
+        <Pressable
+          onPress={() => router.navigate('/compare')}
+          style={({ pressed }) => [styles.search, pressed && styles.searchPressed]}
+        >
+          <Text style={styles.searchIcon}>🔍</Text>
+          <Text style={styles.searchText}>Search products…</Text>
+        </Pressable>
       </View>
 
-      <Text style={styles.heading}>Product card</Text>
-      <Card>
-        <Text style={styles.productName}>Sample Product 1L</Text>
-        <Text style={styles.muted}>Sample prices, not real store prices</Text>
-        <StoreRow name="Store A" dot={storeColors.dali} price="₱00.00" cheapest />
-        <StoreRow name="Store B" dot={storeColors.alfamart} price="₱00.00" />
-        <StoreRow name="Store C" dot={storeColors.sevenEleven} price="₱00.00" />
-        <View style={styles.buttonSpacer}>
-          <Button
-            title={added ? 'Added to list ✓' : '+ Add to list'}
-            variant={added ? 'soft' : 'primary'}
-            onPress={() => setAdded(!added)}
-          />
-        </View>
-      </Card>
+      <Text style={[styles.heading, styles.padded]}>Categories</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipRow}
+      >
+        {categories.map((c) => (
+          <Pressable
+            key={c.id}
+            onPress={() => {}}
+            style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
+          >
+            <Text style={styles.chipEmoji}>{c.emoji}</Text>
+            <Text style={styles.chipText}>{c.name}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
 
-      <Text style={styles.heading}>Other buttons</Text>
-      <View style={styles.buttonColumn}>
-        <Button title="Primary button" onPress={() => {}} />
-        <Button title="Soft button" variant="soft" onPress={() => {}} />
-        <Button title="Delete list" variant="danger" onPress={() => {}} />
-        <Button title="Disabled button" disabled onPress={() => {}} />
+      <View style={styles.padded}>
+        <Text style={styles.heading}>Recently updated prices</Text>
+        <View style={styles.sampleNote}>
+          <Text style={styles.sampleNoteText}>
+            SAMPLE DATA: invented values for testing the design, not real store prices.
+          </Text>
+        </View>
+        <View style={styles.cardColumn}>
+          {sampleProducts.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </View>
       </View>
     </ScrollView>
   );
@@ -76,35 +69,50 @@ export default function DesignPreview() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  padded: { paddingHorizontal: spacing.lg },
   title: { fontSize: fontSize.title, fontWeight: '800', color: colors.primary },
-  subtitle: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.xl },
+  tagline: { fontSize: fontSize.body, color: colors.textMuted, marginBottom: spacing.lg },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  searchPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  searchIcon: { fontSize: fontSize.body, marginRight: spacing.sm },
+  searchText: { fontSize: fontSize.body, color: colors.textMuted },
   heading: {
     fontSize: fontSize.heading,
     fontWeight: '700',
     color: colors.text,
-    marginTop: spacing.lg,
+    marginTop: spacing.xl,
     marginBottom: spacing.sm,
   },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  productName: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  muted: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.md },
-  storeRow: {
+  chipRow: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    gap: spacing.xs,
+  },
+  chipPressed: { backgroundColor: colors.primaryLight, transform: [{ scale: 0.96 }] },
+  chipEmoji: { fontSize: fontSize.body },
+  chipText: { fontSize: fontSize.small, fontWeight: '600', color: colors.text },
+  sampleNote: {
+    backgroundColor: colors.outdatedLight,
     borderRadius: radius.sm,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
   },
-  storeRowCheapest: { backgroundColor: colors.primaryLight },
-  dot: { width: 12, height: 12, borderRadius: radius.pill, marginRight: spacing.sm },
-  storeName: { flex: 1, fontSize: fontSize.body, color: colors.text },
-  cheapestTag: {
-    fontSize: fontSize.small,
-    fontWeight: '700',
-    color: colors.primaryDark,
-    marginRight: spacing.sm,
-  },
-  storePrice: { fontSize: fontSize.price, fontWeight: '800', color: colors.text },
-  buttonSpacer: { marginTop: spacing.lg },
-  buttonColumn: { gap: spacing.sm },
+  sampleNoteText: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
+  cardColumn: { gap: spacing.md },
 });
