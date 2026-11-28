@@ -1,98 +1,137 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// src/app/index.tsx
+// TEMPORARY design preview screen. Sample values only, not real prices.
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+import { colors, fontSize, radius, spacing, storeColors } from '../constants/design';
+
+type BadgeProps = { label: string; color: string; background: string };
+
+function Badge({ label, color, background }: BadgeProps) {
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <View style={[styles.badge, { backgroundColor: background }]}>
+      <Text style={[styles.badgeText, { color }]}>{label}</Text>
+    </View>
   );
 }
 
-export default function HomeScreen() {
+type StoreRowProps = { name: string; dot: string; price: string; cheapest?: boolean };
+
+function StoreRow({ name, dot, price, cheapest }: StoreRowProps) {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;PresyoCheck
-          </ThemedText>
-        </ThemedView>
+    <View style={[styles.storeRow, cheapest && styles.storeRowCheapest]}>
+      <View style={[styles.dot, { backgroundColor: dot }]} />
+      <Text style={styles.storeName}>{name}</Text>
+      {cheapest && <Text style={styles.cheapestTag}>Cheapest</Text>}
+      <Text style={styles.storePrice}>{price}</Text>
+    </View>
+  );
+}
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+export default function DesignPreview() {
+  const insets = useSafeAreaInsets();
+  const [added, setAdded] = useState(false);
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{
+        paddingTop: insets.top + spacing.lg,
+        paddingBottom: insets.bottom + spacing.xxl,
+        paddingHorizontal: spacing.lg,
+      }}
+    >
+      <Text style={styles.title}>PresyoCheck</Text>
+      <Text style={styles.subtitle}>Design preview (sample values only)</Text>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <Text style={styles.heading}>Price badges</Text>
+      <View style={styles.badgeRow}>
+        <Badge label="Verified" color={colors.verified} background={colors.verifiedLight} />
+        <Badge label="User-submitted" color={colors.userSubmitted} background={colors.userSubmittedLight} />
+        <Badge label="Outdated" color={colors.outdated} background={colors.outdatedLight} />
+        <Badge label="No price" color={colors.noPrice} background={colors.noPriceLight} />
+      </View>
+
+      <Text style={styles.heading}>Product card</Text>
+      <View style={styles.card}>
+        <Text style={styles.productName}>Sample Product 1L</Text>
+        <Text style={styles.muted}>Sample prices, not real store prices</Text>
+        <StoreRow name="Store A" dot={storeColors.dali} price="₱00.00" cheapest />
+        <StoreRow name="Store B" dot={storeColors.alfamart} price="₱00.00" />
+        <StoreRow name="Store C" dot={storeColors.sevenEleven} price="₱00.00" />
+
+        <Pressable
+          onPress={() => setAdded(!added)}
+          style={({ pressed }) => [
+            styles.button,
+            added && styles.buttonAdded,
+            pressed && styles.buttonPressed,
+          ]}
+        >
+          <Text style={[styles.buttonText, added && styles.buttonTextAdded]}>
+            {added ? 'Added to list ✓' : '+ Add to list'}
+          </Text>
+        </Pressable>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
+  screen: { flex: 1, backgroundColor: colors.background },
+  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.primary },
+  subtitle: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.xl },
+  heading: {
+    fontSize: fontSize.heading,
+    fontWeight: '700',
+    color: colors.text,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  badge: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+  },
+  badgeText: { fontSize: fontSize.small, fontWeight: '600' },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+  },
+  productName: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
+  muted: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.md },
+  storeRow: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
   },
-  heroSection: {
+  storeRowCheapest: { backgroundColor: colors.primaryLight },
+  dot: { width: 12, height: 12, borderRadius: radius.pill, marginRight: spacing.sm },
+  storeName: { flex: 1, fontSize: fontSize.body, color: colors.text },
+  cheapestTag: {
+    fontSize: fontSize.small,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    marginRight: spacing.sm,
+  },
+  storePrice: { fontSize: fontSize.price, fontWeight: '800', color: colors.text },
+  button: {
+    marginTop: spacing.lg,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
     alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  buttonAdded: { backgroundColor: colors.primaryLight },
+  buttonPressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
+  buttonText: { fontSize: fontSize.body, fontWeight: '700', color: colors.surface },
+  buttonTextAdded: { color: colors.primaryDark },
 });
