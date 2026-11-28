@@ -2,20 +2,13 @@
 // TEMPORARY design preview screen. Sample values only, not real prices.
 
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { StatusBadge } from '../components/ui/status-badge';
 import { colors, fontSize, radius, spacing, storeColors } from '../constants/design';
-
-type BadgeProps = { label: string; color: string; background: string };
-
-function Badge({ label, color, background }: BadgeProps) {
-  return (
-    <View style={[styles.badge, { backgroundColor: background }]}>
-      <Text style={[styles.badgeText, { color }]}>{label}</Text>
-    </View>
-  );
-}
 
 type StoreRowProps = { name: string; dot: string; price: string; cheapest?: boolean };
 
@@ -48,32 +41,34 @@ export default function DesignPreview() {
 
       <Text style={styles.heading}>Price badges</Text>
       <View style={styles.badgeRow}>
-        <Badge label="Verified" color={colors.verified} background={colors.verifiedLight} />
-        <Badge label="User-submitted" color={colors.userSubmitted} background={colors.userSubmittedLight} />
-        <Badge label="Outdated" color={colors.outdated} background={colors.outdatedLight} />
-        <Badge label="No price" color={colors.noPrice} background={colors.noPriceLight} />
+        <StatusBadge status="verified" />
+        <StatusBadge status="user_submitted" />
+        <StatusBadge status="outdated" />
+        <StatusBadge status="no_price" />
       </View>
 
       <Text style={styles.heading}>Product card</Text>
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.productName}>Sample Product 1L</Text>
         <Text style={styles.muted}>Sample prices, not real store prices</Text>
         <StoreRow name="Store A" dot={storeColors.dali} price="₱00.00" cheapest />
         <StoreRow name="Store B" dot={storeColors.alfamart} price="₱00.00" />
         <StoreRow name="Store C" dot={storeColors.sevenEleven} price="₱00.00" />
+        <View style={styles.buttonSpacer}>
+          <Button
+            title={added ? 'Added to list ✓' : '+ Add to list'}
+            variant={added ? 'soft' : 'primary'}
+            onPress={() => setAdded(!added)}
+          />
+        </View>
+      </Card>
 
-        <Pressable
-          onPress={() => setAdded(!added)}
-          style={({ pressed }) => [
-            styles.button,
-            added && styles.buttonAdded,
-            pressed && styles.buttonPressed,
-          ]}
-        >
-          <Text style={[styles.buttonText, added && styles.buttonTextAdded]}>
-            {added ? 'Added to list ✓' : '+ Add to list'}
-          </Text>
-        </Pressable>
+      <Text style={styles.heading}>Other buttons</Text>
+      <View style={styles.buttonColumn}>
+        <Button title="Primary button" onPress={() => {}} />
+        <Button title="Soft button" variant="soft" onPress={() => {}} />
+        <Button title="Delete list" variant="danger" onPress={() => {}} />
+        <Button title="Disabled button" disabled onPress={() => {}} />
       </View>
     </ScrollView>
   );
@@ -91,19 +86,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  badge: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-  },
-  badgeText: { fontSize: fontSize.small, fontWeight: '600' },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-  },
   productName: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
   muted: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.md },
   storeRow: {
@@ -123,15 +105,6 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   storePrice: { fontSize: fontSize.price, fontWeight: '800', color: colors.text },
-  button: {
-    marginTop: spacing.lg,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  buttonAdded: { backgroundColor: colors.primaryLight },
-  buttonPressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
-  buttonText: { fontSize: fontSize.body, fontWeight: '700', color: colors.surface },
-  buttonTextAdded: { color: colors.primaryDark },
+  buttonSpacer: { marginTop: spacing.lg },
+  buttonColumn: { gap: spacing.sm },
 });
