@@ -58,7 +58,7 @@ export default function HomeScreen() {
           </Text>
         </View>
         <View style={styles.cardColumn}>
-          {sampleProducts.map((p) => (
+                {sampleProducts.slice(0, 3).map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </View>

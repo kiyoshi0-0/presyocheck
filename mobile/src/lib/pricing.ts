@@ -24,6 +24,7 @@ export type Product = {
   name: string;
   brand: string;
   size: string;
+  categoryId: string;
   prices: StorePrice[];
 };
 
