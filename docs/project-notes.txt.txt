@@ -1,0 +1,91 @@
+PRESYOCHECK - PROJECT NOTES
+
+APP
+- Working name: PresyoCheck (can change later)
+- Platform: Android first (Tecno Pova 7, Android 16 for testing)
+- Stores compared: DALI, Alfamart, 7-Eleven (Philippines)
+
+STACK
+- App: React Native + Expo + TypeScript
+- Backend: Supabase (Auth, PostgreSQL, Storage)
+- Tools: VS Code, Node.js, Git, GitHub
+- Admin: separate small web dashboard (built in Phase 7)
+  (Supabase table editor is the temporary admin until then)
+
+PRICE RULES
+- No scraping, no invented APIs, no fake "real-time" labels
+- Every price stores: store, product + size, amount, date observed,
+  source (admin/user/official), status (verified/user_submitted/outdated)
+- Only compare same size/variant; missing price = "no price", never 0
+
+MVP (build first)
+- Register/login/logout/forgot password
+- Browse, search, categories, product details
+- 3-store price comparison + cheapest store + difference
+- Multiple grocery lists with quantities, notes, custom items, purchased checkbox
+- Per-store totals and savings estimate
+- Shopping progress, actual vs estimated spending
+- Admin price entry + verification
+
+LATER
+- Price history, barcode scan, branch-level prices, notifications, iOS
+
+PROGRESS LOG
+- [x] Phase 1 Step 1: equipment checked
+- [x] Phase 1 Step 2: folders + notes createds
+
+
+DATABASE PLAN (tables)
+- profiles: user, display name, role (user/admin)
+- stores: DALI, Alfamart, 7-Eleven
+- categories: Beverages, Snacks, etc.
+- products: ONE row per exact item+size (Milk 1L and Milk 500ml are separate)
+- prices: history log; new row for each change, never overwrite
+    columns: product, store, amount, observed_at, source (admin/user/official),
+    verification (pending/verified/rejected), availability, submitted_by, verified_by
+    "current price" = newest verified row per product+store
+    "outdated" = calculated from observed_at age (e.g. over 30 days), or admin-flagged
+- grocery_lists: owner, name
+- grocery_items: list, product OR custom name, quantity, note, purchased, actual price
+
+PROGRESS LOG (add this line)
+- [x] Phase 1 Step 3: database plan written
+
+
+SCREEN MAP (31 app screens + admin)
+Tabs: Home | Compare | Lists | Profile
+Auth: Loading, Welcome, Login, Register, Forgot Password, Check Email
+Home: Home
+Compare: Browse/Search, Categories, Category Products, Filter/Sort
+Product: Product Details, Submit Price, Price History (later)
+Lists: All Lists, Create/Rename List, List Details, Add Item (search),
+  Add Custom Item, Edit Item
+List comparison: Store Totals, Cheapest Per Item
+Shopping: Checklist+Progress, Enter Actual Price, Trip Summary
+Profile: Profile, Edit Profile, Change Password, My Submissions, Settings, About/Privacy
+Admin (web, Phase 7): Login, Products, Add/Edit Product, Price Entry,
+  Verification Queue, Mark Outdated, Stores/Categories
+All screens: loading, empty, error, confirm, success states
+
+PROGRESS LOG (add)
+- [x] Phase 1 Step 4: screen map written
+
+
+KNOWN RISKS + PLANS
+- Empty data: start with 30-50 products, enter prices manually
+- Stale prices: auto "Outdated" after 30 days
+- Product matching: one row per exact size, never compare across sizes
+- Expo Go version: check phone's Expo Go in Phase 2, else use dev build
+- 8 GB RAM: test on real phone, no emulator
+- Security: RLS on every table, no secret keys in app or GitHub
+- Legal: text names only, disclaimer, privacy policy before publishing
+- Supabase free plan pauses after 1 week idle: Pro before launch
+
+FINAL MVP DECISIONS
+- Android only, 4 tabs, admin via Supabase table editor then web dashboard
+- No price history/barcode/branch prices/notifications in MVP
+- Sample data in development only
+
+PROGRESS LOG (add)
+- [x] Phase 1 Step 5: risks reviewed, MVP locked
+- [x] PHASE 1 COMPLETE

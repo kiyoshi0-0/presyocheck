@@ -1,0 +1,13 @@
+# Secrets - NEVER commit these
+.env
+.env.*
+!.env.example
+
+# Downloaded libraries and build output
+node_modules/
+.expo/
+dist/
+
+# Operating system files
+.DS_Store
+Thumbs.db
