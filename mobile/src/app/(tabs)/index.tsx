@@ -3,9 +3,9 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ProductCard } from '../components/product-card';
-import { colors, fontSize, radius, spacing } from '../constants/design';
-import { categories, sampleProducts } from '../data/sample-data';
+import { ProductCard } from '../../components/product-card';
+import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { categories, sampleProducts } from '../../data/sample-data';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
