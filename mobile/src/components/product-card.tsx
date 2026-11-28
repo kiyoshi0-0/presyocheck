@@ -1,5 +1,6 @@
 // src/components/product-card.tsx
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontSize, radius, spacing, storeColors } from '../constants/design';
 import { findCheapest, formatPeso, priceGap, storeNames, type Product } from '../lib/pricing';
@@ -7,44 +8,52 @@ import { Card } from './ui/card';
 import { StatusBadge } from './ui/status-badge';
 
 export function ProductCard({ product }: { product: Product }) {
+  const router = useRouter();
   const cheapest = findCheapest(product.prices);
   const gap = priceGap(product.prices);
 
   return (
-    <Card>
-      <Text style={styles.name}>{product.name}</Text>
-      <Text style={styles.meta}>
-        {product.brand} · {product.size}
-      </Text>
+    <Pressable
+      onPress={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      <Card>
+        <Text style={styles.name}>{product.name}</Text>
+        <Text style={styles.meta}>
+          {product.brand} · {product.size}
+        </Text>
 
-      {product.prices.map((p) => {
-        const isCheapest = cheapest?.store === p.store;
-        return (
-          <View key={p.store} style={[styles.row, isCheapest && styles.rowCheapest]}>
-            <View style={[styles.dot, { backgroundColor: storeColors[p.store] }]} />
-            <View style={styles.rowMain}>
-              <Text style={styles.storeName}>
-                {storeNames[p.store]}
-                {isCheapest ? '  · Cheapest' : ''}
+        {product.prices.map((p) => {
+          const isCheapest = cheapest?.store === p.store;
+          return (
+            <View key={p.store} style={[styles.row, isCheapest && styles.rowCheapest]}>
+              <View style={[styles.dot, { backgroundColor: storeColors[p.store] }]} />
+              <View style={styles.rowMain}>
+                <Text style={styles.storeName}>
+                  {storeNames[p.store]}
+                  {isCheapest ? '  · Cheapest' : ''}
+                </Text>
+                <StatusBadge status={p.status} />
+                <Text style={styles.updated}>{p.updatedLabel}</Text>
+              </View>
+              <Text style={[styles.price, p.amount === null && styles.noPrice]}>
+                {p.amount === null ? '—' : formatPeso(p.amount)}
               </Text>
-              <StatusBadge status={p.status} />
-              <Text style={styles.updated}>{p.updatedLabel}</Text>
             </View>
-            <Text style={[styles.price, p.amount === null && styles.noPrice]}>
-              {p.amount === null ? '—' : formatPeso(p.amount)}
-            </Text>
-          </View>
-        );
-      })}
+          );
+        })}
 
-      {gap !== null && gap > 0 && (
-        <Text style={styles.gap}>Save up to {formatPeso(gap)} by choosing the cheapest store</Text>
-      )}
-    </Card>
+        {gap !== null && gap > 0 && (
+          <Text style={styles.gap}>Save up to {formatPeso(gap)} by choosing the cheapest store</Text>
+        )}
+        <Text style={styles.details}>View details ›</Text>
+      </Card>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
   name: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
   meta: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.sm },
   row: {
@@ -66,5 +75,12 @@ const styles = StyleSheet.create({
     fontSize: fontSize.small,
     fontWeight: '600',
     color: colors.primaryDark,
+  },
+  details: {
+    marginTop: spacing.sm,
+    fontSize: fontSize.small,
+    fontWeight: '700',
+    color: colors.primary,
+    textAlign: 'right',
   },
 });

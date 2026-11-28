@@ -128,3 +128,7 @@ export const sampleProducts: Product[] = [
     ],
   },
 ];
+
+export function getSampleProduct(id: string | undefined): Product | undefined {
+  return sampleProducts.find((p) => p.id === id);
+}

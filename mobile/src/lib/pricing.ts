@@ -52,3 +52,14 @@ export function priceGap(prices: StorePrice[]): number | null {
   const amounts = available.map((p) => p.amount);
   return Math.max(...amounts) - Math.min(...amounts);
 }
+
+// How much more each other store costs compared with the cheapest one.
+export function differencesFromCheapest(
+  prices: StorePrice[],
+): { store: StoreId; difference: number }[] {
+  const cheapest = findCheapest(prices);
+  if (!cheapest) return [];
+  return withAmounts(prices)
+    .filter((p) => p.store !== cheapest.store)
+    .map((p) => ({ store: p.store, difference: p.amount - cheapest.amount }));
+}
