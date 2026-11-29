@@ -172,6 +172,11 @@ export default function ProductDetailsScreen() {
           variant={addedTo ? 'soft' : 'primary'}
           onPress={() => setPickerOpen(true)}
         />
+        <Button
+          title="🏷️ Saw a different price? Submit it"
+          variant="soft"
+          onPress={() => router.push({ pathname: '/submit-price/[id]', params: { id: product.id } })}
+        />
         <ListPickerDialog
           visible={pickerOpen}
           lists={lists}
@@ -270,5 +275,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     textAlign: 'center',
   },
-  actions: { marginTop: spacing.lg },
+  actions: { marginTop: spacing.lg, gap: spacing.sm },
 });

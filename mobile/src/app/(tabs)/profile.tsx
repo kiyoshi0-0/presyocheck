@@ -8,14 +8,16 @@ import { Card } from '../../components/ui/card';
 import { MenuRow } from '../../components/ui/menu-row';
 import { colors, fontSize, radius, spacing } from '../../constants/design';
 import { useAuth } from '../../context/auth-context';
+import { useSubmissions } from '../../context/submissions-context';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, signOut } = useAuth();
+  const { submissions, pendingCount } = useSubmissions();
 
   function confirmLogout() {
-    Alert.alert('Log out?', 'Your demo lists will be cleared when you log out.', [
+    Alert.alert('Log out?', 'Your demo lists and submissions will be cleared when you log out.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Log out', style: 'destructive', onPress: signOut },
     ]);
@@ -48,9 +50,20 @@ export default function ProfileScreen() {
           showDivider={false}
           onPress={() => router.push('/edit-profile')}
         />
+        <MenuRow label="Change password" onPress={() => router.push('/change-password')} />
+      </Card>
+
+      <Text style={styles.groupLabel}>Contributions</Text>
+      <Card style={styles.menuCard}>
         <MenuRow
-          label="Change password"
-          onPress={() => router.push('/change-password')}
+          label="My price submissions"
+          detail={
+            submissions.length === 0
+              ? 'Help others by submitting prices you see'
+              : `${submissions.length} total · ${pendingCount} pending`
+          }
+          showDivider={false}
+          onPress={() => router.push('/my-submissions')}
         />
       </Card>
 

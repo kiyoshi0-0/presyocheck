@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { GroceryProvider } from '@/context/grocery-context';
+import { SubmissionsProvider } from '@/context/submissions-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -13,30 +14,34 @@ function RootNavigator() {
   const { user } = useAuth();
   const isSignedIn = user !== null;
 
-  // key={...}: a different user (or signing out) gets a fresh, empty set of lists.
+  // key={...}: a different user (or signing out) gets fresh, empty lists and submissions.
   return (
     <GroceryProvider key={user?.email ?? 'signed-out'}>
-      <Stack screenOptions={{ headerShown: false }}>
-        {/* Screens that need an account. Hidden while signed out. */}
-        <Stack.Protected guard={isSignedIn}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="product/[id]" />
-          <Stack.Screen name="list/[id]" />
-          <Stack.Screen name="list-totals/[id]" />
-          <Stack.Screen name="shop/[id]" />
-          <Stack.Screen name="edit-profile" />
-          <Stack.Screen name="change-password" />
-          <Stack.Screen name="settings" />
-        </Stack.Protected>
+      <SubmissionsProvider>
+        <Stack screenOptions={{ headerShown: false }}>
+          {/* Screens that need an account. Hidden while signed out. */}
+          <Stack.Protected guard={isSignedIn}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="product/[id]" />
+            <Stack.Screen name="list/[id]" />
+            <Stack.Screen name="list-totals/[id]" />
+            <Stack.Screen name="shop/[id]" />
+            <Stack.Screen name="submit-price/[id]" />
+            <Stack.Screen name="my-submissions" />
+            <Stack.Screen name="edit-profile" />
+            <Stack.Screen name="change-password" />
+            <Stack.Screen name="settings" />
+          </Stack.Protected>
 
-        {/* Screens for signed-out users only. */}
-        <Stack.Protected guard={!isSignedIn}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
+          {/* Screens for signed-out users only. */}
+          <Stack.Protected guard={!isSignedIn}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
 
-        {/* Open to everyone. */}
-        <Stack.Screen name="about" />
-      </Stack>
+          {/* Open to everyone. */}
+          <Stack.Screen name="about" />
+        </Stack>
+      </SubmissionsProvider>
     </GroceryProvider>
   );
 }
