@@ -98,3 +98,19 @@ ENVIRONMENT NOTES
 - Run the app: cd C:\Dev\PresyoCheck\mobile, then: npx expo start
 - Known harmless error: src/components/app-tabs.web.tsx (template, web only)
 - Save routine: git add . / git commit -m "message" / git push
+
+DATABASE (Supabase, region Singapore)
+- Tables built: stores, categories, products, prices (+ current_prices view),
+  profiles, grocery_lists, grocery_items. SQL scripts in /database (001 to 005).
+- RLS on every table. Anonymous visitors have NO table access.
+- Pending/rejected prices are never shown in comparisons. Only verified prices are.
+- Keys: use the PUBLISHABLE key in the app only. Never use or share the SECRET key.
+
+AUTH SETTINGS
+- Email confirmation ON. Password: min 8 characters, letters and digits.
+- Built-in email works only for my own account email, about 2 per hour.
+- BEFORE LAUNCH: set up custom SMTP (own email service) and a privacy policy.
+- TODO: turn on 2FA for the GitHub account used for Supabase.
+
+PROGRESS LOG (add)
+- [x] Phase 4 Steps 1-7: Supabase project, all MVP tables, auth settings
