@@ -1,15 +1,17 @@
 // src/app/(tabs)/profile.tsx
-// Basic version: shows who is signed in and lets them log out. Full profile comes next step.
+import { useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
+import { MenuRow } from '../../components/ui/menu-row';
 import { colors, fontSize, radius, spacing } from '../../constants/design';
 import { useAuth } from '../../context/auth-context';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { user, signOut } = useAuth();
 
   function confirmLogout() {
@@ -30,7 +32,7 @@ export default function ProfileScreen() {
     >
       <Text style={styles.title}>Profile</Text>
 
-      <Card style={styles.card}>
+      <Card style={styles.userCard}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{user?.name.charAt(0).toUpperCase() ?? '?'}</Text>
         </View>
@@ -38,7 +40,32 @@ export default function ProfileScreen() {
         <Text style={styles.email}>{user?.email}</Text>
       </Card>
 
-      <View style={styles.actions}>
+      <Text style={styles.groupLabel}>Account</Text>
+      <Card style={styles.menuCard}>
+        <MenuRow
+          label="Edit profile"
+          detail="Change your name"
+          showDivider={false}
+          onPress={() => router.push('/edit-profile')}
+        />
+        <MenuRow
+          label="Change password"
+          onPress={() => router.push('/change-password')}
+        />
+      </Card>
+
+      <Text style={styles.groupLabel}>App</Text>
+      <Card style={styles.menuCard}>
+        <MenuRow
+          label="Settings"
+          detail="Manage your data and account"
+          showDivider={false}
+          onPress={() => router.push('/settings')}
+        />
+        <MenuRow label="About and privacy" onPress={() => router.push('/about')} />
+      </Card>
+
+      <View style={styles.logout}>
         <Button title="Log out" variant="danger" onPress={confirmLogout} />
       </View>
     </ScrollView>
@@ -48,7 +75,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   title: { fontSize: fontSize.title, fontWeight: '800', color: colors.primary, marginBottom: spacing.lg },
-  card: { alignItems: 'center' },
+  userCard: { alignItems: 'center' },
   avatar: {
     width: 72,
     height: 72,
@@ -61,5 +88,13 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 32, fontWeight: '800', color: colors.primaryDark },
   name: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
   email: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
-  actions: { marginTop: spacing.xl },
+  groupLabel: {
+    fontSize: fontSize.small,
+    fontWeight: '700',
+    color: colors.textMuted,
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  menuCard: { paddingVertical: spacing.xs },
+  logout: { marginTop: spacing.xl },
 });

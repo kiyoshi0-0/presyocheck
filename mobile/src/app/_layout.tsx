@@ -24,12 +24,18 @@ function RootNavigator() {
           <Stack.Screen name="list/[id]" />
           <Stack.Screen name="list-totals/[id]" />
           <Stack.Screen name="shop/[id]" />
+          <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="change-password" />
+          <Stack.Screen name="settings" />
         </Stack.Protected>
 
         {/* Screens for signed-out users only. */}
         <Stack.Protected guard={!isSignedIn}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
+
+        {/* Open to everyone. */}
+        <Stack.Screen name="about" />
       </Stack>
     </GroceryProvider>
   );

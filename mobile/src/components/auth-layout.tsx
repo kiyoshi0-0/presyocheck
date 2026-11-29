@@ -1,5 +1,5 @@
 // src/components/auth-layout.tsx
-// Shared frame for all sign-in screens: scrolls, avoids the keyboard, shows the demo notice.
+// Shared frame for form screens: scrolls, avoids the keyboard, shows an optional demo notice.
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,9 +7,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fontSize, radius, spacing } from '../constants/design';
 
-type Props = { title: string; subtitle?: string; showBack?: boolean; children: ReactNode };
+const DEFAULT_DEMO_TEXT =
+  'DEMO MODE: no real accounts yet. Any valid email and password will work. Real sign-in arrives when we connect Supabase.';
 
-export function AuthLayout({ title, subtitle, showBack = false, children }: Props) {
+type Props = {
+  title: string;
+  subtitle?: string;
+  showBack?: boolean;
+  demoText?: string | null; // null hides the notice
+  children: ReactNode;
+};
+
+export function AuthLayout({
+  title,
+  subtitle,
+  showBack = false,
+  demoText = DEFAULT_DEMO_TEXT,
+  children,
+}: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -33,14 +48,13 @@ export function AuthLayout({ title, subtitle, showBack = false, children }: Prop
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
-        <View style={styles.demo}>
-          <Text style={styles.demoText}>
-            DEMO MODE: no real accounts yet. Any valid email and password will work. Real sign-in
-            arrives when we connect Supabase.
-          </Text>
-        </View>
+        {demoText ? (
+          <View style={styles.demo}>
+            <Text style={styles.demoText}>{demoText}</Text>
+          </View>
+        ) : null}
 
-        {children}
+        <View style={styles.content}>{children}</View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -58,7 +72,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     padding: spacing.sm,
     marginTop: spacing.lg,
-    marginBottom: spacing.xl,
   },
   demoText: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
+  content: { marginTop: spacing.xl },
 });

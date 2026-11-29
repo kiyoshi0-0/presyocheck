@@ -11,6 +11,9 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signUp: (name: string, email: string, _password: string) => Promise<AuthResult>;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
+  updateProfile: (name: string) => Promise<AuthResult>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResult>;
+  deleteAccount: () => Promise<AuthResult>;
   signOut: () => void;
 };
 
@@ -51,6 +54,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     requestPasswordReset: async () => {
       await pause(700);
+      return { ok: true };
+    },
+    updateProfile: async (name) => {
+      await pause(600);
+      if (!user) return { ok: false, message: 'You are not signed in.' };
+      registered.current.set(user.email, name);
+      setUser({ ...user, name });
+      return { ok: true };
+    },
+    changePassword: async (currentPassword) => {
+      await pause(800);
+      // Demo-only trigger so the error state can be tested.
+      if (currentPassword === 'wrongpass1') {
+        return { ok: false, message: 'Your current password is incorrect.' };
+      }
+      return { ok: true };
+    },
+    deleteAccount: async () => {
+      await pause(900);
+      if (!user) return { ok: false, message: 'You are not signed in.' };
+      registered.current.delete(user.email);
+      setUser(null);
       return { ok: true };
     },
     signOut: () => setUser(null),
