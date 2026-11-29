@@ -68,6 +68,17 @@ export default function ListsScreen() {
                     ? 'No items yet · tap to open'
                     : `${item.items.length} ${item.items.length === 1 ? 'item' : 'items'} · ${purchased} purchased`}
                 </Text>
+
+                <View style={styles.shopRow}>
+                  <Button
+                    title="🛒 Start shopping"
+                    disabled={item.items.length === 0}
+                    onPress={() =>
+                      router.push({ pathname: '/shop/[id]', params: { id: item.id } })
+                    }
+                  />
+                </View>
+
                 <View style={styles.actions}>
                   <View style={styles.actionCell}>
                     <Button
@@ -109,6 +120,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   listName: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
   listMeta: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.md },
+  shopRow: { marginBottom: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.sm },
   actionCell: { flex: 1 },
 });
