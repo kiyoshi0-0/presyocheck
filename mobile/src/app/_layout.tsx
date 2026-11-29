@@ -4,20 +4,45 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AuthProvider, useAuth } from '@/context/auth-context';
 import { GroceryProvider } from '@/context/grocery-context';
 
 SplashScreen.preventAutoHideAsync();
+
+function RootNavigator() {
+  const { user } = useAuth();
+  const isSignedIn = user !== null;
+
+  // key={...}: a different user (or signing out) gets a fresh, empty set of lists.
+  return (
+    <GroceryProvider key={user?.email ?? 'signed-out'}>
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* Screens that need an account. Hidden while signed out. */}
+        <Stack.Protected guard={isSignedIn}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="product/[id]" />
+          <Stack.Screen name="list/[id]" />
+          <Stack.Screen name="list-totals/[id]" />
+          <Stack.Screen name="shop/[id]" />
+        </Stack.Protected>
+
+        {/* Screens for signed-out users only. */}
+        <Stack.Protected guard={!isSignedIn}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+      </Stack>
+    </GroceryProvider>
+  );
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <GroceryProvider>
+      <AuthProvider>
         <AnimatedSplashOverlay />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
-      </GroceryProvider>
+        <RootNavigator />
+      </AuthProvider>
     </ThemeProvider>
   );
 }
