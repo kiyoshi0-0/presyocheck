@@ -117,6 +117,16 @@ export default function ListDetailsScreen() {
             />
           </View>
         </View>
+
+        <View style={styles.totalsRow}>
+          <Button
+            title="Compare store totals"
+            disabled={total === 0}
+            onPress={() =>
+              router.push({ pathname: '/list-totals/[id]', params: { id: list.id } })
+            }
+          />
+        </View>
       </View>
 
       <FlatList
@@ -225,6 +235,7 @@ const styles = StyleSheet.create({
   fill: { height: '100%', backgroundColor: colors.primary, borderRadius: radius.pill },
   addRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
   addCell: { flex: 1 },
+  totalsRow: { marginTop: spacing.sm },
   separator: { height: spacing.md },
   cardDone: { opacity: 0.6 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
