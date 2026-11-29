@@ -12,6 +12,7 @@ type Props = {
   confirmLabel: string;
   initialValue?: string;
   suggestions?: string[];
+  placeholder?: string;
   onCancel: () => void;
   onConfirm: (name: string) => void;
 };
@@ -22,6 +23,7 @@ export function NameDialog({
   confirmLabel,
   initialValue = '',
   suggestions = [],
+  placeholder = 'List name',
   onCancel,
   onConfirm,
 }: Props) {
@@ -58,7 +60,7 @@ export function NameDialog({
               setText(t);
               if (error) setError('');
             }}
-            placeholder="List name"
+            placeholder={placeholder}
             placeholderTextColor={colors.textMuted}
             maxLength={40}
             autoFocus
