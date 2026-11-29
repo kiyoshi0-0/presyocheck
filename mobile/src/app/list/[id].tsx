@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProductPicker } from '../../components/product-picker';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
@@ -55,6 +56,8 @@ export default function ListDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { lists, addItem, updateItem, removeItem } = useGrocery();
   const [showCustomDialog, setShowCustomDialog] = useState(false);
+  const [showPicker, setShowPicker] = useState(false);
+  const [noteItemId, setNoteItemId] = useState<string | null>(null);
 
   const list = lists.find((l) => l.id === id);
 
@@ -80,6 +83,7 @@ export default function ListDetailsScreen() {
   const total = list.items.length;
   const purchasedCount = list.items.filter((i) => i.purchased).length;
   const percent = total === 0 ? 0 : Math.round((purchasedCount / total) * 100);
+  const noteItem = noteItemId ? list.items.find((i) => i.id === noteItemId) : undefined;
 
   function confirmRemove(item: GroceryItem, displayName: string) {
     Alert.alert('Remove item?', `Remove "${displayName}" from this list?`, [
@@ -102,7 +106,16 @@ export default function ListDetailsScreen() {
         </View>
 
         <View style={styles.addRow}>
-          <Button title="+ Custom item" variant="soft" onPress={() => setShowCustomDialog(true)} />
+          <View style={styles.addCell}>
+            <Button title="+ Add product" onPress={() => setShowPicker(true)} />
+          </View>
+          <View style={styles.addCell}>
+            <Button
+              title="+ Custom item"
+              variant="soft"
+              onPress={() => setShowCustomDialog(true)}
+            />
+          </View>
         </View>
       </View>
 
@@ -115,7 +128,7 @@ export default function ListDetailsScreen() {
           <EmptyState
             emoji="📝"
             title="This list is empty"
-            message="Add a custom item to get started. Adding products from the catalog is next."
+            message="Add products from the catalog, or type your own items."
           />
         }
         renderItem={({ item }) => {
@@ -143,15 +156,21 @@ export default function ListDetailsScreen() {
                     {displayName}
                   </Text>
                   <Text style={styles.itemMeta}>{meta}</Text>
+                  {item.note ? <Text style={styles.note}>📝 {item.note}</Text> : null}
                 </View>
                 <QuantityStepper
                   value={item.quantity}
                   onChange={(q) => updateItem(list.id, item.id, { quantity: q })}
                 />
               </View>
-              <Pressable onPress={() => confirmRemove(item, displayName)} hitSlop={8}>
-                <Text style={styles.remove}>Remove</Text>
-              </Pressable>
+              <View style={styles.itemFooter}>
+                <Pressable onPress={() => setNoteItemId(item.id)} hitSlop={8}>
+                  <Text style={styles.noteAction}>{item.note ? 'Edit note' : 'Add note'}</Text>
+                </Pressable>
+                <Pressable onPress={() => confirmRemove(item, displayName)} hitSlop={8}>
+                  <Text style={styles.remove}>Remove</Text>
+                </Pressable>
+              </View>
             </Card>
           );
         }}
@@ -168,6 +187,23 @@ export default function ListDetailsScreen() {
           setShowCustomDialog(false);
         }}
       />
+
+      <NameDialog
+        visible={noteItemId !== null}
+        title="Item note"
+        confirmLabel="Save"
+        placeholder="e.g. low sugar, 2 packs"
+        initialValue={noteItem?.note ?? ''}
+        maxLength={100}
+        allowEmpty
+        onCancel={() => setNoteItemId(null)}
+        onConfirm={(text) => {
+          if (noteItemId) updateItem(list.id, noteItemId, { note: text });
+          setNoteItemId(null);
+        }}
+      />
+
+      <ProductPicker visible={showPicker} listId={list.id} onClose={() => setShowPicker(false)} />
     </View>
   );
 }
@@ -187,7 +223,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: '100%', backgroundColor: colors.primary, borderRadius: radius.pill },
-  addRow: { marginTop: spacing.lg },
+  addRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  addCell: { flex: 1 },
   separator: { height: spacing.md },
   cardDone: { opacity: 0.6 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -195,6 +232,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
   struck: { textDecorationLine: 'line-through', color: colors.textMuted },
   itemMeta: { fontSize: fontSize.small, color: colors.textMuted, marginTop: 2 },
+  note: { fontSize: fontSize.small, color: colors.primaryDark, marginTop: spacing.xs },
   checkbox: {
     width: 28,
     height: 28,
@@ -224,11 +262,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
-  remove: {
+  itemFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     marginTop: spacing.md,
-    fontSize: fontSize.small,
-    fontWeight: '700',
-    color: colors.danger,
-    alignSelf: 'flex-end',
   },
+  noteAction: { fontSize: fontSize.small, fontWeight: '700', color: colors.primary },
+  remove: { fontSize: fontSize.small, fontWeight: '700', color: colors.danger },
 });

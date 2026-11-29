@@ -1,13 +1,16 @@
 // src/app/product/[id].tsx
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ListPickerDialog } from '../../components/list-picker-dialog';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
 import { StatusBadge } from '../../components/ui/status-badge';
 import { colors, fontSize, radius, spacing, storeColors } from '../../constants/design';
+import { useGrocery } from '../../context/grocery-context';
 import { categories, getSampleProduct } from '../../data/sample-data';
 import {
   differencesFromCheapest,
@@ -22,6 +25,9 @@ export default function ProductDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const product = getSampleProduct(id);
+  const { lists, addItem } = useGrocery();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [addedTo, setAddedTo] = useState<string | null>(null);
 
   const backButton = (
     <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
@@ -162,10 +168,23 @@ export default function ProductDetailsScreen() {
 
       <View style={styles.actions}>
         <Button
-          title="+ Add to list"
-          onPress={() =>
-            Alert.alert('Coming soon', 'Grocery lists are built in a later step of the project.')
-          }
+          title={addedTo ? `Added to ${addedTo} ✓` : '+ Add to list'}
+          variant={addedTo ? 'soft' : 'primary'}
+          onPress={() => setPickerOpen(true)}
+        />
+        <ListPickerDialog
+          visible={pickerOpen}
+          lists={lists}
+          onCancel={() => setPickerOpen(false)}
+          onPick={(l) => {
+            addItem(l.id, { productId: product.id });
+            setAddedTo(l.name);
+            setPickerOpen(false);
+          }}
+          onGoToLists={() => {
+            setPickerOpen(false);
+            router.navigate('/lists');
+          }}
         />
       </View>
     </ScrollView>

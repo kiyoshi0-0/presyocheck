@@ -13,6 +13,8 @@ type Props = {
   initialValue?: string;
   suggestions?: string[];
   placeholder?: string;
+  maxLength?: number;
+  allowEmpty?: boolean;
   onCancel: () => void;
   onConfirm: (name: string) => void;
 };
@@ -24,6 +26,8 @@ export function NameDialog({
   initialValue = '',
   suggestions = [],
   placeholder = 'List name',
+  maxLength = 40,
+  allowEmpty = false,
   onCancel,
   onConfirm,
 }: Props) {
@@ -40,7 +44,7 @@ export function NameDialog({
 
   function submit() {
     const name = text.trim();
-    if (name.length === 0) {
+    if (!allowEmpty && name.length === 0) {
       setError('Please enter a name.');
       return;
     }
@@ -62,7 +66,7 @@ export function NameDialog({
             }}
             placeholder={placeholder}
             placeholderTextColor={colors.textMuted}
-            maxLength={40}
+            maxLength={maxLength}
             autoFocus
             returnKeyType="done"
             onSubmitEditing={submit}
