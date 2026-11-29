@@ -1,6 +1,7 @@
 // src/app/(tabs)/lists.tsx
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/ui/button';
@@ -16,6 +17,7 @@ type DialogState = { mode: 'create' } | { mode: 'rename'; list: GroceryList } | 
 
 export default function ListsScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { lists, createList, renameList, deleteList } = useGrocery();
   const [dialog, setDialog] = useState<DialogState>(null);
 
@@ -52,28 +54,36 @@ export default function ListsScreen() {
             message="Create your first list, like Weekly Grocery, to start planning."
           />
         }
-        renderItem={({ item }) => (
-          <Card>
-            <Text style={styles.listName}>{item.name}</Text>
-            <Text style={styles.listMeta}>
-              {item.items.length === 0
-                ? 'No items yet'
-                : `${item.items.length} ${item.items.length === 1 ? 'item' : 'items'}`}
-            </Text>
-            <View style={styles.actions}>
-              <View style={styles.actionCell}>
-                <Button
-                  title="Rename"
-                  variant="soft"
-                  onPress={() => setDialog({ mode: 'rename', list: item })}
-                />
-              </View>
-              <View style={styles.actionCell}>
-                <Button title="Delete" variant="danger" onPress={() => confirmDelete(item)} />
-              </View>
-            </View>
-          </Card>
-        )}
+        renderItem={({ item }) => {
+          const purchased = item.items.filter((i) => i.purchased).length;
+          return (
+            <Pressable
+              onPress={() => router.push({ pathname: '/list/[id]', params: { id: item.id } })}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <Card>
+                <Text style={styles.listName}>{item.name}</Text>
+                <Text style={styles.listMeta}>
+                  {item.items.length === 0
+                    ? 'No items yet · tap to open'
+                    : `${item.items.length} ${item.items.length === 1 ? 'item' : 'items'} · ${purchased} purchased`}
+                </Text>
+                <View style={styles.actions}>
+                  <View style={styles.actionCell}>
+                    <Button
+                      title="Rename"
+                      variant="soft"
+                      onPress={() => setDialog({ mode: 'rename', list: item })}
+                    />
+                  </View>
+                  <View style={styles.actionCell}>
+                    <Button title="Delete" variant="danger" onPress={() => confirmDelete(item)} />
+                  </View>
+                </View>
+              </Card>
+            </Pressable>
+          );
+        }}
       />
 
       <NameDialog
@@ -96,6 +106,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginBottom: spacing.sm },
   listContent: { padding: spacing.lg, paddingBottom: spacing.xxl },
   separator: { height: spacing.md },
+  pressed: { opacity: 0.85 },
   listName: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
   listMeta: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.md },
   actions: { flexDirection: 'row', gap: spacing.sm },
