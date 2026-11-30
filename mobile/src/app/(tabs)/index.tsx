@@ -25,6 +25,11 @@ export default function HomeScreen() {
     if (!ok) Alert.alert('Could not refresh', 'Check your internet connection and try again.');
   }
 
+  function openCategory(categoryId: string) {
+    // `t` changes every time, so choosing the same category twice still works.
+    router.navigate({ pathname: '/compare', params: { category: categoryId, t: String(Date.now()) } });
+  }
+
   return (
     <ScrollView
       style={styles.screen}
@@ -58,7 +63,7 @@ export default function HomeScreen() {
         {categories.map((c) => (
           <Pressable
             key={c.id}
-            onPress={() => {}}
+            onPress={() => openCategory(c.id)}
             style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
           >
             <Text style={styles.chipEmoji}>{c.emoji}</Text>
@@ -68,7 +73,12 @@ export default function HomeScreen() {
       </ScrollView>
 
       <View style={styles.padded}>
-        <Text style={styles.heading}>Recently updated prices</Text>
+        <View style={styles.headingRow}>
+          <Text style={styles.headingInline}>Recently updated prices</Text>
+          <Pressable onPress={() => router.navigate('/compare')} hitSlop={10}>
+            <Text style={styles.seeAll}>See all ›</Text>
+          </Pressable>
+        </View>
         <View style={styles.sampleNote}>
           <Text style={styles.sampleNoteText}>
             SAMPLE DATA: invented values for testing, not real store prices. Pull down to refresh.
@@ -115,6 +125,15 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
   },
+  headingRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  headingInline: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
+  seeAll: { fontSize: fontSize.small, fontWeight: '700', color: colors.primary },
   chipRow: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   chip: {
     flexDirection: 'row',
