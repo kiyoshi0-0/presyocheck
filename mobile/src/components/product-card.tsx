@@ -3,12 +3,16 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontSize, radius, spacing, storeColors } from '../constants/design';
+import { useCatalog } from '../context/catalog-context';
 import { findCheapest, formatPeso, priceGap, storeNames, type Product } from '../lib/pricing';
+import { ProductImage } from './product-image';
 import { Card } from './ui/card';
 import { StatusBadge } from './ui/status-badge';
 
 export function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
+  const { categories } = useCatalog();
+  const emoji = categories.find((c) => c.id === product.categoryId)?.emoji ?? '🛍️';
   const cheapest = findCheapest(product.prices);
   const gap = priceGap(product.prices);
 
@@ -18,10 +22,21 @@ export function ProductCard({ product }: { product: Product }) {
       style={({ pressed }) => pressed && styles.pressed}
     >
       <Card>
-        <Text style={styles.name}>{product.name}</Text>
-        <Text style={styles.meta}>
-          {product.brand} · {product.size}
-        </Text>
+        <View style={styles.top}>
+          <ProductImage
+            url={product.imageUrl}
+            emoji={emoji}
+            label={`Photo of ${product.name}`}
+            style={styles.thumb}
+            emojiSize={28}
+          />
+          <View style={styles.topText}>
+            <Text style={styles.name}>{product.name}</Text>
+            <Text style={styles.meta}>
+              {product.brand} · {product.size}
+            </Text>
+          </View>
+        </View>
 
         {product.prices.map((p) => {
           const isCheapest = cheapest?.store === p.store;
@@ -54,8 +69,11 @@ export function ProductCard({ product }: { product: Product }) {
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm },
+  thumb: { width: 64, height: 64, borderRadius: radius.md },
+  topText: { flex: 1 },
   name: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.small, color: colors.textMuted, marginBottom: spacing.sm },
+  meta: { fontSize: fontSize.small, color: colors.textMuted },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

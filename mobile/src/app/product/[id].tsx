@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListPickerDialog } from '../../components/list-picker-dialog';
+import { ProductImage } from '../../components/product-image';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
@@ -66,9 +67,16 @@ export default function ProductDetailsScreen() {
     >
       {backButton}
 
-      <View style={styles.hero}>
-        <Text style={styles.heroEmoji}>{category?.emoji ?? '🛍️'}</Text>
-        <Text style={styles.heroNote}>Product photo coming soon</Text>
+      <View style={styles.heroWrap}>
+        <ProductImage
+          url={product.imageUrl}
+          emoji={category?.emoji ?? '🛍️'}
+          label={`Photo of ${product.name}`}
+          style={styles.hero}
+          emojiSize={64}
+          fit="contain"
+        />
+        {!product.imageUrl && <Text style={styles.heroNote}>Product photo coming soon</Text>}
       </View>
 
       <Text style={styles.name}>{product.name}</Text>
@@ -202,16 +210,14 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: spacing.lg },
   back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.md },
   backText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
-  hero: {
-    height: 160,
-    borderRadius: radius.lg,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
+  heroWrap: { marginBottom: spacing.lg },
+  hero: { height: 200, borderRadius: radius.lg },
+  heroNote: {
+    fontSize: fontSize.small,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
-  heroEmoji: { fontSize: 64 },
-  heroNote: { fontSize: fontSize.small, color: colors.primaryDark, marginTop: spacing.xs },
   name: { fontSize: fontSize.title, fontWeight: '800', color: colors.text },
   meta: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
   sampleNote: {

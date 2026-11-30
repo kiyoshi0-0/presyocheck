@@ -24,6 +24,7 @@ export type Product = {
   brand: string;
   size: string;
   categoryId: string;
+  imageUrl: string | null; // public web address of the product photo, if it has one
   updatedAt: number | null; // when the newest price for this product was seen
   prices: StorePrice[];
 };

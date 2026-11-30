@@ -41,7 +41,14 @@ const STORE_FROM_DB: Record<string, StoreId> = {
 const STORE_ORDER: StoreId[] = ['dali', 'alfamart', 'sevenEleven'];
 
 type CategoryRow = { id: string; name: string; emoji: string };
-type ProductRow = { id: string; name: string; brand: string; size: string; category_id: string };
+type ProductRow = {
+  id: string;
+  name: string;
+  brand: string;
+  size: string;
+  category_id: string;
+  image_path: string | null;
+};
 type PriceRow = {
   product_id: string;
   store_id: string;
@@ -50,12 +57,22 @@ type PriceRow = {
   display_status: string;
 };
 
+// Turns a file name in the public photo bucket into a web address the app can show.
+function imageUrlFor(path: string | null): string | null {
+  if (!path) return null;
+  return supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+}
+
 // NOTE: the API returns at most 1000 rows per request. That is plenty for the MVP;
 // when the catalog grows beyond that, this function needs paging.
 async function fetchCatalog(): Promise<{ categories: Category[]; products: Product[] }> {
   const [cats, prods, prices] = await Promise.all([
     supabase.from('categories').select('id, name, emoji').order('sort_order'),
-    supabase.from('products').select('id, name, brand, size, category_id').order('name').order('size'),
+    supabase
+      .from('products')
+      .select('id, name, brand, size, category_id, image_path')
+      .order('name')
+      .order('size'),
     supabase.from('current_prices').select('product_id, store_id, amount, observed_at, display_status'),
   ]);
 
@@ -97,6 +114,7 @@ async function fetchCatalog(): Promise<{ categories: Category[]; products: Produ
       brand: p.brand,
       size: p.size,
       categoryId: p.category_id,
+      imageUrl: imageUrlFor(p.image_path),
       updatedAt: newest,
       prices: storePrices,
     };
