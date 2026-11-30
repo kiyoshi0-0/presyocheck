@@ -11,12 +11,15 @@ import { SubmissionsProvider } from '@/context/submissions-context';
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const isSignedIn = user !== null;
+
+  // Still checking for a saved login: show nothing for a moment.
+  if (loading) return null;
 
   // key={...}: a different user (or signing out) gets fresh, empty lists and submissions.
   return (
-    <GroceryProvider key={user?.email ?? 'signed-out'}>
+    <GroceryProvider key={user?.id ?? 'signed-out'}>
       <SubmissionsProvider>
         <Stack screenOptions={{ headerShown: false }}>
           {/* Screens that need an account. Hidden while signed out. */}

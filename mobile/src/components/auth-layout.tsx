@@ -1,5 +1,5 @@
 // src/components/auth-layout.tsx
-// Shared frame for form screens: scrolls, avoids the keyboard, shows an optional demo notice.
+// Shared frame for form screens: scrolls, avoids the keyboard, shows an optional notice.
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,24 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fontSize, radius, spacing } from '../constants/design';
 
-const DEFAULT_DEMO_TEXT =
-  'DEMO MODE: no real accounts yet. Any valid email and password will work. Real sign-in arrives when we connect Supabase.';
-
 type Props = {
   title: string;
   subtitle?: string;
   showBack?: boolean;
-  demoText?: string | null; // null hides the notice
+  demoText?: string | null; // an amber notice box; null or missing hides it
   children: ReactNode;
 };
 
-export function AuthLayout({
-  title,
-  subtitle,
-  showBack = false,
-  demoText = DEFAULT_DEMO_TEXT,
-  children,
-}: Props) {
+export function AuthLayout({ title, subtitle, showBack = false, demoText = null, children }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 

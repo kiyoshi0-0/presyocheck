@@ -50,12 +50,7 @@ export default function ChangePasswordScreen() {
   }
 
   return (
-    <AuthLayout
-      title="Change password"
-      subtitle="Choose a new password for your account."
-      showBack
-      demoText="DEMO MODE: no password is stored or changed. To see the error state, enter wrongpass1 as your current password."
-    >
+    <AuthLayout title="Change password" subtitle="Choose a new password for your account." showBack>
       {formError ? (
         <View style={styles.formError}>
           <Text style={styles.formErrorText}>{formError}</Text>

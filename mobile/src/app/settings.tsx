@@ -1,12 +1,12 @@
 // src/app/settings.tsx
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '../components/ui/card';
 import { MenuRow } from '../components/ui/menu-row';
-import { colors, fontSize, radius, spacing } from '../constants/design';
+import { colors, fontSize, spacing } from '../constants/design';
 import { useAuth } from '../context/auth-context';
 import { useGrocery } from '../context/grocery-context';
 
@@ -72,7 +72,11 @@ export default function SettingsScreen() {
       <Card style={styles.menuCard}>
         <MenuRow
           label="Clear all my lists"
-          detail={lists.length === 0 ? 'You have no lists' : `${lists.length} ${lists.length === 1 ? 'list' : 'lists'}`}
+          detail={
+            lists.length === 0
+              ? 'You have no lists'
+              : `${lists.length} ${lists.length === 1 ? 'list' : 'lists'}`
+          }
           disabled={lists.length === 0}
           showDivider={false}
           onPress={confirmClearLists}
@@ -90,13 +94,6 @@ export default function SettingsScreen() {
           onPress={confirmDeleteAccount}
         />
       </Card>
-
-      <View style={styles.demo}>
-        <Text style={styles.demoText}>
-          DEMO MODE: deleting an account here only signs you out and clears the demo data. Real
-          account deletion arrives with Supabase.
-        </Text>
-      </View>
     </ScrollView>
   );
 }
@@ -115,11 +112,4 @@ const styles = StyleSheet.create({
   },
   menuCard: { paddingVertical: spacing.xs },
   notice: { fontSize: fontSize.small, fontWeight: '700', color: colors.primaryDark, marginTop: spacing.sm },
-  demo: {
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.xl,
-  },
-  demoText: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
 });

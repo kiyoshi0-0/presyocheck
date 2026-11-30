@@ -40,9 +40,18 @@ export default function RegisterScreen() {
     if (next.name || next.email || next.password || next.confirm) return;
 
     setBusy(true);
-    const result = await signUp(name.trim(), email.trim().toLowerCase(), password);
+    const cleaned = email.trim().toLowerCase();
+    const result = await signUp(name.trim(), cleaned, password);
     setBusy(false);
-    if (!result.ok) setFormError(result.message);
+
+    if (!result.ok) {
+      setFormError(result.message);
+      return;
+    }
+    if (result.needsConfirmation) {
+      router.replace({ pathname: '/check-email', params: { email: cleaned, kind: 'signup' } });
+    }
+    // If no confirmation is needed, the user is already signed in and the app switches by itself.
   }
 
   return (

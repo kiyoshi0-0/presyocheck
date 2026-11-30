@@ -32,12 +32,7 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <AuthLayout
-      title="Edit profile"
-      subtitle="Update how your name appears in the app."
-      showBack
-      demoText="DEMO MODE: changes are kept in memory only and are lost when the app reloads."
-    >
+    <AuthLayout title="Edit profile" subtitle="Update how your name appears in the app." showBack>
       <TextField
         label="Name"
         value={name}

@@ -1,15 +1,22 @@
 // src/context/auth-context.tsx
-// DEMO ONLY. Pretends to sign users in, entirely in memory. No real accounts, no password
-// is stored or checked, and nothing leaves the phone. Replaced by Supabase Auth in Phase 4.
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+// Real accounts through Supabase Auth. The app never sees or stores a password:
+// Supabase checks it, and keeps the login session on the phone.
+import type { Session } from '@supabase/supabase-js';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-export type User = { name: string; email: string };
+import { supabase } from '../lib/supabase';
+
+export type User = { id: string; name: string; email: string };
 export type AuthResult = { ok: true } | { ok: false; message: string };
+export type SignUpResult =
+  | { ok: true; needsConfirmation: boolean }
+  | { ok: false; message: string };
 
 type AuthContextValue = {
   user: User | null;
+  loading: boolean; // true while the app checks whether someone is already signed in
   signIn: (email: string, password: string) => Promise<AuthResult>;
-  signUp: (name: string, email: string, _password: string) => Promise<AuthResult>;
+  signUp: (name: string, email: string, password: string) => Promise<SignUpResult>;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
   updateProfile: (name: string) => Promise<AuthResult>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResult>;
@@ -19,66 +26,150 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// Simulates the short wait of a real network request, so loading states can be tested.
-const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+type AuthProblem = { code?: string; message: string; status?: number };
 
-function nameFromEmail(email: string): string {
-  const local = email.split('@')[0] || 'Shopper';
-  return local.charAt(0).toUpperCase() + local.slice(1);
+function isNetworkProblem(e: AuthProblem): boolean {
+  return e.status === 0 || /network|fetch/i.test(e.message);
+}
+
+// Turns Supabase's technical errors into messages a shopper can understand.
+function friendlyMessage(e: AuthProblem): string {
+  console.warn('[auth]', e.code, e.message); // technical detail goes to the developer log only
+  if (isNetworkProblem(e)) return 'Could not connect. Check your internet connection and try again.';
+  switch (e.code) {
+    case 'invalid_credentials':
+      return 'Incorrect email or password.';
+    case 'email_not_confirmed':
+      return 'Please confirm your email first. Check your inbox for the link.';
+    case 'weak_password':
+      return 'That password is too weak. Use at least 8 characters with a letter and a number.';
+    case 'same_password':
+      return 'Your new password must be different from the current one.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return 'Too many attempts. Please wait a little while and try again.';
+    case 'email_address_not_authorized':
+      return 'During development, emails can only be sent to the project owner’s address.';
+    default:
+      return 'Something went wrong. Please try again.';
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  // Demo "database" of accounts registered during this session: email -> name.
-  const registered = useRef(new Map<string, string>());
+  const [session, setSession] = useState<Session | null>(null);
+  const [profileName, setProfileName] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // 1. Restore a saved session on launch, then keep listening for sign-in / sign-out.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  // 2. Load the display name from our own profiles table.
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) {
+      setProfileName(null);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from('profiles')
+      .select('display_name')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setProfileName(data?.display_name ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const email = session?.user.email ?? '';
+  const metaName = session?.user.user_metadata?.display_name as string | undefined;
+  const user: User | null = session
+    ? {
+        id: session.user.id,
+        email,
+        name: profileName ?? metaName ?? (email.split('@')[0] || 'Shopper'),
+      }
+    : null;
 
   const value: AuthContextValue = {
     user,
-    signIn: async (email, password) => {
-      await pause(700);
-      // Demo-only trigger so the error state can be tested.
-      if (password === 'wrongpass1') {
-        return { ok: false, message: 'Incorrect email or password.' };
-      }
-      setUser({ email, name: registered.current.get(email) ?? nameFromEmail(email) });
+    loading,
+
+    signIn: async (emailInput, password) => {
+      const { error } = await supabase.auth.signInWithPassword({ email: emailInput, password });
+      return error ? { ok: false, message: friendlyMessage(error) } : { ok: true };
+    },
+
+    signUp: async (name, emailInput, password) => {
+      const { data, error } = await supabase.auth.signUp({
+        email: emailInput,
+        password,
+        options: { data: { display_name: name } },
+      });
+      if (error) return { ok: false, message: friendlyMessage(error) };
+      // With email confirmation on there is no session yet: the user must open the email link.
+      // (For an address that already has an account, Supabase also answers "OK" on purpose,
+      // so nobody can use this form to discover who is registered.)
+      return { ok: true, needsConfirmation: data.session === null };
+    },
+
+    requestPasswordReset: async (emailInput) => {
+      const { error } = await supabase.auth.resetPasswordForEmail(emailInput);
+      // Always answer "OK" so the screen never reveals whether an account exists.
+      if (error && isNetworkProblem(error)) return { ok: false, message: friendlyMessage(error) };
       return { ok: true };
     },
-    signUp: async (name, email) => {
-      await pause(900);
-      if (registered.current.has(email)) {
-        return { ok: false, message: 'An account with this email already exists.' };
-      }
-      registered.current.set(email, name);
-      setUser({ email, name });
-      return { ok: true };
-    },
-    requestPasswordReset: async () => {
-      await pause(700);
-      return { ok: true };
-    },
+
     updateProfile: async (name) => {
-      await pause(600);
-      if (!user) return { ok: false, message: 'You are not signed in.' };
-      registered.current.set(user.email, name);
-      setUser({ ...user, name });
+      if (!userId) return { ok: false, message: 'You are not signed in.' };
+      const { error } = await supabase
+        .from('profiles')
+        .update({ display_name: name })
+        .eq('id', userId);
+      if (error) return { ok: false, message: friendlyMessage(error) };
+      setProfileName(name);
       return { ok: true };
     },
-    changePassword: async (currentPassword) => {
-      await pause(800);
-      // Demo-only trigger so the error state can be tested.
-      if (currentPassword === 'wrongpass1') {
-        return { ok: false, message: 'Your current password is incorrect.' };
+
+    changePassword: async (currentPassword, newPassword) => {
+      if (!email) return { ok: false, message: 'You are not signed in.' };
+      // Prove the person knows the current password before allowing a change.
+      const check = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+      if (check.error) {
+        return {
+          ok: false,
+          message:
+            check.error.code === 'invalid_credentials'
+              ? 'Your current password is incorrect.'
+              : friendlyMessage(check.error),
+        };
       }
-      return { ok: true };
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      return error ? { ok: false, message: friendlyMessage(error) } : { ok: true };
     },
+
     deleteAccount: async () => {
-      await pause(900);
-      if (!user) return { ok: false, message: 'You are not signed in.' };
-      registered.current.delete(user.email);
-      setUser(null);
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) return { ok: false, message: 'Could not delete your account. Please try again.' };
+      await supabase.auth.signOut({ scope: 'local' }); // the account is gone, so clear this phone
       return { ok: true };
     },
-    signOut: () => setUser(null),
+
+    signOut: () => {
+      void supabase.auth.signOut();
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
