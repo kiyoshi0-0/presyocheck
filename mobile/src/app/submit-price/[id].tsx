@@ -34,11 +34,12 @@ export default function SubmitPriceScreen() {
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<{ store?: string; amount?: string }>({});
   const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
   if (!product) {
     return (
-      <AuthLayout title="Submit a price" showBack demoText={null}>
+      <AuthLayout title="Submit a price" showBack>
         <EmptyState
           emoji="🤷"
           title="Product not found"
@@ -52,14 +53,16 @@ export default function SubmitPriceScreen() {
   const recorded = store ? product.prices.find((p) => p.store === store) : undefined;
   const recordedAmount = recorded?.amount ?? null;
 
-  function send(chosenStore: StoreId, amount: number) {
-    const result = submitPrice({
+  async function send(chosenStore: StoreId, amount: number) {
+    setBusy(true);
+    const result = await submitPrice({
       productId,
       store: chosenStore,
       amount,
       observedWhen: when,
       note: note.trim(),
     });
+    setBusy(false);
     if (!result.ok) {
       setFormError(result.message);
       return;
@@ -68,6 +71,7 @@ export default function SubmitPriceScreen() {
   }
 
   function submit() {
+    if (busy) return;
     setFormError('');
 
     const storeError = store ? undefined : 'Choose the store where you saw this price.';
@@ -93,17 +97,17 @@ export default function SubmitPriceScreen() {
         `${formatPeso(amount)} is very different from the recorded price of ${formatPeso(recordedAmount)}. Is it correct?`,
         [
           { text: 'Check again', style: 'cancel' },
-          { text: 'Submit anyway', onPress: () => send(chosenStore, amount) },
+          { text: 'Submit anyway', onPress: () => void send(chosenStore, amount) },
         ],
       );
       return;
     }
-    send(chosenStore, amount);
+    void send(chosenStore, amount);
   }
 
   if (done) {
     return (
-      <AuthLayout title="Thank you!" demoText={null}>
+      <AuthLayout title="Thank you!">
         <View style={styles.doneWrap}>
           <Text style={styles.doneEmoji}>🙌</Text>
           <Text style={styles.doneText}>
@@ -124,7 +128,6 @@ export default function SubmitPriceScreen() {
       title="Submit a price"
       subtitle={`${product.name} · ${product.brand} · ${product.size}`}
       showBack
-      demoText="DEMO MODE: submissions are kept in memory only. Saving them to the database and administrator review are built in later steps."
     >
       {formError ? (
         <View style={styles.formError}>
@@ -185,7 +188,7 @@ export default function SubmitPriceScreen() {
         <Text style={styles.hint}>Don't include personal information.</Text>
       </View>
 
-      <Button title="Submit price" onPress={submit} />
+      <Button title={busy ? 'Submitting…' : 'Submit price'} disabled={busy} onPress={submit} />
     </AuthLayout>
   );
 }

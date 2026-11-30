@@ -1,8 +1,9 @@
 // src/app/my-submissions.tsx
 import { useRouter } from 'expo-router';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { EmptyState } from '../components/ui/empty-state';
 import { colors, fontSize, radius, spacing } from '../constants/design';
@@ -35,7 +36,7 @@ const observedLabel: Record<ObservedWhen, string> = {
 };
 
 function SubmissionCard({ s }: { s: PriceSubmission }) {
-  const { withdraw, demoReview } = useSubmissions();
+  const { withdraw } = useSubmissions();
   const { getProduct } = useCatalog();
   const product = getProduct(s.productId);
   const st = statusStyle[s.status];
@@ -43,7 +44,14 @@ function SubmissionCard({ s }: { s: PriceSubmission }) {
   function confirmWithdraw() {
     Alert.alert('Withdraw this price?', 'It will be removed from the review queue.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Withdraw', style: 'destructive', onPress: () => withdraw(s.id) },
+      {
+        text: 'Withdraw',
+        style: 'destructive',
+        onPress: async () => {
+          const result = await withdraw(s.id);
+          if (!result.ok) Alert.alert('Could not withdraw', result.message);
+        },
+      },
     ]);
   }
 
@@ -71,23 +79,9 @@ function SubmissionCard({ s }: { s: PriceSubmission }) {
       <Text style={styles.statusMessage}>{statusMessage[s.status]}</Text>
 
       {s.status === 'pending' && (
-        <>
-          <Pressable onPress={confirmWithdraw} hitSlop={8} style={styles.withdraw}>
-            <Text style={styles.withdrawText}>Withdraw</Text>
-          </Pressable>
-
-          <View style={styles.demoBox}>
-            <Text style={styles.demoLabel}>DEMO ONLY: simulate the administrator's decision</Text>
-            <View style={styles.demoRow}>
-              <Pressable onPress={() => demoReview(s.id, 'verified')} hitSlop={8}>
-                <Text style={styles.demoLink}>Mark verified</Text>
-              </Pressable>
-              <Pressable onPress={() => demoReview(s.id, 'rejected')} hitSlop={8}>
-                <Text style={styles.demoLink}>Mark rejected</Text>
-              </Pressable>
-            </View>
-          </View>
-        </>
+        <Pressable onPress={confirmWithdraw} hitSlop={8} style={styles.withdraw}>
+          <Text style={styles.withdrawText}>Withdraw</Text>
+        </Pressable>
       )}
     </Card>
   );
@@ -96,7 +90,12 @@ function SubmissionCard({ s }: { s: PriceSubmission }) {
 export default function MySubmissionsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { submissions, pendingCount } = useSubmissions();
+  const { submissions, pendingCount, status, refreshing, reload, refresh } = useSubmissions();
+
+  async function onRefresh() {
+    const ok = await refresh();
+    if (!ok) Alert.alert('Could not refresh', 'Check your internet connection and try again.');
+  }
 
   const header = (
     <View style={styles.header}>
@@ -116,12 +115,42 @@ export default function MySubmissionsScreen() {
     </View>
   );
 
+  if (status === 'loading') {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+        <View style={styles.padded}>{header}</View>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.centerText}>Loading your submissions…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+        <View style={styles.padded}>{header}</View>
+        <View style={styles.center}>
+          <Text style={styles.errorEmoji}>📡</Text>
+          <Text style={styles.errorTitle}>Couldn't load your submissions</Text>
+          <Text style={styles.centerText}>Check your internet connection and try again.</Text>
+          <View style={styles.retry}>
+            <Button title="Try again" onPress={reload} />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
       <FlatList
         data={submissions}
         keyExtractor={(s) => s.id}
         ListHeaderComponent={header}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -142,12 +171,18 @@ export default function MySubmissionsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  padded: { paddingHorizontal: spacing.lg },
   header: { marginBottom: spacing.lg },
   back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.md },
   backText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
   title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text },
   subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
   count: { fontSize: fontSize.small, fontWeight: '600', color: colors.textMuted, marginTop: spacing.md },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
+  centerText: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.md, textAlign: 'center' },
+  errorEmoji: { fontSize: 56, marginBottom: spacing.sm },
+  errorTitle: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
+  retry: { alignSelf: 'stretch', marginTop: spacing.xl },
   separator: { height: spacing.md },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   cardMain: { flex: 1 },
@@ -167,13 +202,4 @@ const styles = StyleSheet.create({
   statusMessage: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.xs },
   withdraw: { alignSelf: 'flex-end', marginTop: spacing.md },
   withdrawText: { fontSize: fontSize.small, fontWeight: '700', color: colors.danger },
-  demoBox: {
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.md,
-  },
-  demoLabel: { fontSize: fontSize.small, fontWeight: '600', color: colors.outdated },
-  demoRow: { flexDirection: 'row', gap: spacing.xl, marginTop: spacing.xs },
-  demoLink: { fontSize: fontSize.small, fontWeight: '700', color: colors.primary },
 });

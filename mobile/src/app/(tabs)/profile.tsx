@@ -17,14 +17,10 @@ export default function ProfileScreen() {
   const { submissions, pendingCount } = useSubmissions();
 
   function confirmLogout() {
-    Alert.alert(
-      'Log out?',
-      'Your grocery lists are saved to your account. Price submissions are not saved yet and will be cleared.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Log out', style: 'destructive', onPress: signOut },
-      ],
-    );
+    Alert.alert('Log out?', 'Your lists and price submissions are saved to your account.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Log out', style: 'destructive', onPress: signOut },
+    ]);
   }
 
   return (
