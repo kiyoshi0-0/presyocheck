@@ -10,8 +10,8 @@ import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
 import { StatusBadge } from '../../components/ui/status-badge';
 import { colors, fontSize, radius, spacing, storeColors } from '../../constants/design';
+import { useCatalog } from '../../context/catalog-context';
 import { useGrocery } from '../../context/grocery-context';
-import { categories, getSampleProduct } from '../../data/sample-data';
 import {
   differencesFromCheapest,
   findCheapest,
@@ -24,7 +24,8 @@ export default function ProductDetailsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const product = getSampleProduct(id);
+  const { categories, getProduct } = useCatalog();
+  const product = getProduct(id);
   const { lists, addItem } = useGrocery();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [addedTo, setAddedTo] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export default function ProductDetailsScreen() {
 
       <View style={styles.sampleNote}>
         <Text style={styles.sampleNoteText}>
-          SAMPLE DATA: invented values for testing the design, not real store prices.
+          SAMPLE DATA: invented values for testing, not real store prices.
         </Text>
       </View>
 

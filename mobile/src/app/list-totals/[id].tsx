@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
 import { colors, fontSize, radius, spacing, storeColors } from '../../constants/design';
+import { useCatalog } from '../../context/catalog-context';
 import { useGrocery } from '../../context/grocery-context';
-import { getSampleProduct } from '../../data/sample-data';
 import { summarizeList, type ExcludedItem, type StoreTotal } from '../../lib/list-totals';
 import { formatPeso, storeNames } from '../../lib/pricing';
 
@@ -73,6 +73,7 @@ export default function ListTotalsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { lists } = useGrocery();
+  const { getProduct } = useCatalog();
   const list = lists.find((l) => l.id === id);
 
   const backButton = (
@@ -94,7 +95,7 @@ export default function ListTotalsScreen() {
     );
   }
 
-  const summary = summarizeList(list.items, getSampleProduct);
+  const summary = summarizeList(list.items, getProduct);
 
   const sortedStores = [...summary.stores].sort((a, b) => {
     if (a.complete !== b.complete) return a.complete ? -1 : 1;
@@ -142,7 +143,7 @@ export default function ListTotalsScreen() {
       <View style={styles.estimateNote}>
         <Text style={styles.estimateNoteText}>
           ESTIMATE ONLY: based on recorded prices, which may be outdated or differ in store.
-          SAMPLE DATA: invented values for testing the design.
+          SAMPLE DATA: invented values for testing, not real store prices.
         </Text>
       </View>
 

@@ -10,8 +10,8 @@ import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
 import { NameDialog } from '../../components/ui/name-dialog';
 import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useCatalog } from '../../context/catalog-context';
 import { useGrocery, type GroceryItem } from '../../context/grocery-context';
-import { getSampleProduct } from '../../data/sample-data';
 
 function CheckBox({ checked, onPress }: { checked: boolean; onPress: () => void }) {
   return (
@@ -55,6 +55,7 @@ export default function ListDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { lists, addItem, updateItem, removeItem } = useGrocery();
+  const { getProduct } = useCatalog();
   const [showCustomDialog, setShowCustomDialog] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [noteItemId, setNoteItemId] = useState<string | null>(null);
@@ -142,7 +143,7 @@ export default function ListDetailsScreen() {
           />
         }
         renderItem={({ item }) => {
-          const product = item.productId ? getSampleProduct(item.productId) : undefined;
+          const product = item.productId ? getProduct(item.productId) : undefined;
           const displayName = product
             ? product.name
             : item.productId

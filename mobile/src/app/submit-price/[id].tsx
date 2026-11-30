@@ -9,8 +9,8 @@ import { Chip } from '../../components/ui/chip';
 import { EmptyState } from '../../components/ui/empty-state';
 import { TextField } from '../../components/ui/text-field';
 import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useCatalog } from '../../context/catalog-context';
 import { useSubmissions, type ObservedWhen } from '../../context/submissions-context';
-import { getSampleProduct } from '../../data/sample-data';
 import { ALL_STORES } from '../../lib/list-totals';
 import { formatPeso, storeNames, type StoreId } from '../../lib/pricing';
 import { parsePeso } from '../../lib/shopping';
@@ -25,7 +25,8 @@ export default function SubmitPriceScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { submitPrice } = useSubmissions();
-  const product = getSampleProduct(id);
+  const { getProduct } = useCatalog();
+  const product = getProduct(id);
 
   const [store, setStore] = useState<StoreId | null>(null);
   const [amountText, setAmountText] = useState('');
@@ -123,7 +124,7 @@ export default function SubmitPriceScreen() {
       title="Submit a price"
       subtitle={`${product.name} · ${product.brand} · ${product.size}`}
       showBack
-      demoText="DEMO MODE: submissions are kept in memory only. Administrator review is built in a later phase."
+      demoText="DEMO MODE: submissions are kept in memory only. Saving them to the database and administrator review are built in later steps."
     >
       {formError ? (
         <View style={styles.formError}>

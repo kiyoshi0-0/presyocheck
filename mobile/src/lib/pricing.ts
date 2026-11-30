@@ -1,6 +1,5 @@
 // src/lib/pricing.ts
-// Price types and calculations. These are "pure functions": same input, same
-// output, no screens involved. That makes them easy to test and reuse later.
+// Price types and calculations. Pure functions: same input, same output, no screens involved.
 
 import type { PriceStatus } from '../components/ui/status-badge';
 
@@ -16,7 +15,7 @@ export type StorePrice = {
   store: StoreId;
   amount: number | null; // null = no price recorded (never treated as 0)
   status: PriceStatus;
-  updatedLabel: string; // later this will be calculated from the real date
+  updatedLabel: string;
 };
 
 export type Product = {
@@ -25,6 +24,7 @@ export type Product = {
   brand: string;
   size: string;
   categoryId: string;
+  updatedAt: number | null; // when the newest price for this product was seen
   prices: StorePrice[];
 };
 

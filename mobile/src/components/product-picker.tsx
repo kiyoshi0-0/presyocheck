@@ -5,8 +5,8 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fontSize, radius, spacing } from '../constants/design';
+import { useCatalog } from '../context/catalog-context';
 import { useGrocery } from '../context/grocery-context';
-import { sampleProducts } from '../data/sample-data';
 import { findCheapest, formatPeso, storeNames } from '../lib/pricing';
 import { filterProducts } from '../lib/search';
 import { Button } from './ui/button';
@@ -17,6 +17,7 @@ type Props = { visible: boolean; listId: string; onClose: () => void };
 export function ProductPicker({ visible, listId, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const { lists, addItem } = useGrocery();
+  const { products } = useCatalog();
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export function ProductPicker({ visible, listId, onClose }: Props) {
   }, [visible]);
 
   const list = lists.find((l) => l.id === listId);
-  const results = useMemo(() => filterProducts(sampleProducts, query, 'all'), [query]);
+  const results = useMemo(() => filterProducts(products, query, 'all'), [products, query]);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>

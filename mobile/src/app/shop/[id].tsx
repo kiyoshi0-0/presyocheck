@@ -9,11 +9,13 @@ import { Card } from '../../components/ui/card';
 import { Chip } from '../../components/ui/chip';
 import { EmptyState } from '../../components/ui/empty-state';
 import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useCatalog } from '../../context/catalog-context';
 import { useGrocery, type GroceryItem } from '../../context/grocery-context';
-import { getSampleProduct } from '../../data/sample-data';
 import { ALL_STORES, summarizeList } from '../../lib/list-totals';
-import { formatPeso, storeNames, type StoreId } from '../../lib/pricing';
+import { formatPeso, storeNames, type Product, type StoreId } from '../../lib/pricing';
 import { estimateFor, summarizeShopping } from '../../lib/shopping';
+
+type ProductLookup = (id: string | undefined) => Product | undefined;
 
 function CheckBox({ checked, onPress }: { checked: boolean; onPress: () => void }) {
   return (
@@ -27,8 +29,8 @@ function CheckBox({ checked, onPress }: { checked: boolean; onPress: () => void 
   );
 }
 
-function describe(item: GroceryItem): { name: string; meta: string } {
-  const product = item.productId ? getSampleProduct(item.productId) : undefined;
+function describe(item: GroceryItem, getProduct: ProductLookup): { name: string; meta: string } {
+  const product = item.productId ? getProduct(item.productId) : undefined;
   if (product) return { name: product.name, meta: `${product.brand} · ${product.size}` };
   if (item.productId) return { name: 'Unavailable product', meta: 'No longer in the catalog' };
   return { name: item.customName ?? 'Unnamed item', meta: 'Custom item' };
@@ -39,6 +41,7 @@ export default function ShoppingScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { lists, updateItem } = useGrocery();
+  const { getProduct } = useCatalog();
   const [chosenStore, setChosenStore] = useState<StoreId | null>(null);
   const [priceItemId, setPriceItemId] = useState<string | null>(null);
 
@@ -77,13 +80,13 @@ export default function ShoppingScreen() {
   }
 
   // Default to the cheapest store that has every price, unless the user picked one.
-  const winner = summarizeList(list.items, getSampleProduct).winner;
+  const winner = summarizeList(list.items, getProduct).winner;
   const store: StoreId | null = chosenStore ?? winner?.store ?? null;
 
-  const summary = summarizeShopping(list.items, store, getSampleProduct);
+  const summary = summarizeShopping(list.items, store, getProduct);
   const sorted = [...list.items].sort((a, b) => Number(a.purchased) - Number(b.purchased));
   const priceItem = priceItemId ? list.items.find((i) => i.id === priceItemId) : undefined;
-  const priceItemInfo = priceItem ? describe(priceItem) : undefined;
+  const priceItemInfo = priceItem ? describe(priceItem, getProduct) : undefined;
 
   const percent = Math.round((summary.purchasedCount / summary.totalCount) * 100);
   const allDone = summary.remainingCount === 0;
@@ -193,8 +196,8 @@ export default function ShoppingScreen() {
           paddingBottom: insets.bottom + spacing.xxl,
         }}
         renderItem={({ item }) => {
-          const { name, meta } = describe(item);
-          const estimate = estimateFor(item, store, getSampleProduct);
+          const { name, meta } = describe(item, getProduct);
+          const estimate = estimateFor(item, store, getProduct);
 
           let estimateText = '';
           if (store && item.productId) {

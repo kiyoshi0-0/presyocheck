@@ -1,16 +1,14 @@
-// src/app/compare.tsx
+// src/app/(tabs)/compare.tsx
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProductCard } from '../../components/product-card';
 import { Chip } from '../../components/ui/chip';
 import { EmptyState } from '../../components/ui/empty-state';
 import { colors, fontSize, radius, spacing } from '../../constants/design';
-import { categories, sampleProducts } from '../../data/sample-data';
+import { useCatalog } from '../../context/catalog-context';
 import { filterProducts } from '../../lib/search';
-
-const categoryOptions = [{ id: 'all', name: 'All', emoji: '✨' }, ...categories];
 
 function Separator() {
   return <View style={styles.separator} />;
@@ -18,14 +16,25 @@ function Separator() {
 
 export default function CompareScreen() {
   const insets = useSafeAreaInsets();
+  const { categories, products, refreshing, refresh } = useCatalog();
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState('all');
 
-  // useMemo: only re-filter when the query or category actually changes.
-  const results = useMemo(
-    () => filterProducts(sampleProducts, query, categoryId),
-    [query, categoryId],
+  const categoryOptions = useMemo(
+    () => [{ id: 'all', name: 'All', emoji: '✨' }, ...categories],
+    [categories],
   );
+
+  // useMemo: only re-filter when the products, the query, or the category change.
+  const results = useMemo(
+    () => filterProducts(products, query, categoryId),
+    [products, query, categoryId],
+  );
+
+  async function onRefresh() {
+    const ok = await refresh();
+    if (!ok) Alert.alert('Could not refresh', 'Check your internet connection and try again.');
+  }
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
@@ -80,6 +89,8 @@ export default function CompareScreen() {
         ItemSeparatorComponent={Separator}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <EmptyState

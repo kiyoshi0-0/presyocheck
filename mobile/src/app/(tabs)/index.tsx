@@ -1,19 +1,36 @@
-// src/app/index.tsx  (Home screen)
+// src/app/(tabs)/index.tsx  (Home screen)
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProductCard } from '../../components/product-card';
+import { EmptyState } from '../../components/ui/empty-state';
 import { colors, fontSize, radius, spacing } from '../../constants/design';
-import { categories, sampleProducts } from '../../data/sample-data';
+import { useCatalog } from '../../context/catalog-context';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { categories, products, refreshing, refresh } = useCatalog();
+
+  // The three products whose prices were seen most recently.
+  const recent = useMemo(
+    () => [...products].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, 3),
+    [products],
+  );
+
+  async function onRefresh() {
+    const ok = await refresh();
+    if (!ok) Alert.alert('Could not refresh', 'Check your internet connection and try again.');
+  }
 
   return (
     <ScrollView
       style={styles.screen}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+      }
       contentContainerStyle={{
         paddingTop: insets.top + spacing.lg,
         paddingBottom: spacing.xxl,
@@ -54,13 +71,19 @@ export default function HomeScreen() {
         <Text style={styles.heading}>Recently updated prices</Text>
         <View style={styles.sampleNote}>
           <Text style={styles.sampleNoteText}>
-            SAMPLE DATA: invented values for testing the design, not real store prices.
+            SAMPLE DATA: invented values for testing, not real store prices. Pull down to refresh.
           </Text>
         </View>
         <View style={styles.cardColumn}>
-                {sampleProducts.slice(0, 3).map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+          {recent.length === 0 ? (
+            <EmptyState
+              emoji="🏷️"
+              title="No products yet"
+              message="Products and prices will appear here once they are added."
+            />
+          ) : (
+            recent.map((p) => <ProductCard key={p.id} product={p} />)
+          )}
         </View>
       </View>
     </ScrollView>

@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card } from '../components/ui/card';
 import { EmptyState } from '../components/ui/empty-state';
 import { colors, fontSize, radius, spacing } from '../constants/design';
+import { useCatalog } from '../context/catalog-context';
 import {
   useSubmissions,
   type ObservedWhen,
   type PriceSubmission,
   type SubmissionStatus,
 } from '../context/submissions-context';
-import { getSampleProduct } from '../data/sample-data';
 import { daysAgoLabel } from '../lib/dates';
 import { formatPeso, storeNames } from '../lib/pricing';
 
@@ -36,7 +36,8 @@ const observedLabel: Record<ObservedWhen, string> = {
 
 function SubmissionCard({ s }: { s: PriceSubmission }) {
   const { withdraw, demoReview } = useSubmissions();
-  const product = getSampleProduct(s.productId);
+  const { getProduct } = useCatalog();
+  const product = getProduct(s.productId);
   const st = statusStyle[s.status];
 
   function confirmWithdraw() {
