@@ -132,3 +132,8 @@ ADMIN
   Login kept per browser tab only. Uses the publishable key only.
 - TODO before launch: require MFA (TOTP) for admin accounts. Host the dashboard.
 - [x] Phase 5 Steps 1-3 (browse/filter, email links [reset link issue open], admin groundwork)
+
+- [x] Phase 5 Step 4: admin dashboard complete (review queue, add prices, current prices,
+      CSV import, activity log). DB script 011_admin_current_prices.sql.
+- Weekly routine: Review queue -> Add prices ("Same" for unchanged) -> Current prices (outdated).
+- OPEN: email link blank-screen issue (confirm link) still to be diagnosed.
