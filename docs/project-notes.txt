@@ -137,3 +137,10 @@ ADMIN
       CSV import, activity log). DB script 011_admin_current_prices.sql.
 - Weekly routine: Review queue -> Add prices ("Same" for unchanged) -> Current prices (outdated).
 - OPEN: email link blank-screen issue (confirm link) still to be diagnosed.
+
+TESTING
+- Automated tests: `npm test` in mobile (money logic, search, validation, dates) and admin (CSV, helpers).
+- CI: .github/workflows/tests.yml runs both on every push.
+- Security audit queries (Audit 1-10) reviewed. Launch checklist: docs/launch-checklist.md.
+- [x] Phase 8 Step 1: automated tests, security audit, launch checklist
+- OPEN: confirm-email link showed a blank screen in Expo Go (to retest on a real build).
