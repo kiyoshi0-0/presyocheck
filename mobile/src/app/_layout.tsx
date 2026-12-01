@@ -1,16 +1,28 @@
 // src/app/_layout.tsx
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { CatalogGate } from '@/components/catalog-gate';
+import { AppGate } from '@/components/app-gate';
+import { ErrorScreen } from '@/components/error-screen';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { CatalogProvider } from '@/context/catalog-context';
 import { GroceryProvider } from '@/context/grocery-context';
 import { SubmissionsProvider } from '@/context/submissions-context';
 
 SplashScreen.preventAutoHideAsync();
+
+// Expo Router shows this if any screen crashes, instead of a blank app.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <ErrorScreen error={error} onRetry={retry} />;
+}
 
 function RootNavigator() {
   const { user, loading } = useAuth();
@@ -19,12 +31,12 @@ function RootNavigator() {
   // Still checking for a saved login: show nothing for a moment.
   if (loading) return null;
 
-  // key={...}: a different user (or signing out) gets fresh data everywhere.
+  // key={...}: a different user (or signing out) gets fresh data everywhere below.
   return (
     <CatalogProvider key={user?.id ?? 'signed-out'} enabled={isSignedIn}>
-      <CatalogGate>
-        <GroceryProvider key={user?.id ?? 'signed-out'}>
-          <SubmissionsProvider>
+      <GroceryProvider>
+        <SubmissionsProvider>
+          <AppGate>
             <Stack screenOptions={{ headerShown: false }}>
               {/* Screens that need an account. Hidden while signed out. */}
               <Stack.Protected guard={isSignedIn}>
@@ -45,12 +57,14 @@ function RootNavigator() {
                 <Stack.Screen name="(auth)" />
               </Stack.Protected>
 
-              {/* Open to everyone. */}
+              {/* Open to everyone, including the screens that email links open. */}
               <Stack.Screen name="about" />
+              <Stack.Screen name="reset-password" />
+              <Stack.Screen name="auth-callback" />
             </Stack>
-          </SubmissionsProvider>
-        </GroceryProvider>
-      </CatalogGate>
+          </AppGate>
+        </SubmissionsProvider>
+      </GroceryProvider>
     </CatalogProvider>
   );
 }

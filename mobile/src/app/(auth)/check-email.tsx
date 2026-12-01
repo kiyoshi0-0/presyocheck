@@ -25,16 +25,18 @@ export default function CheckEmailScreen() {
         <Text style={styles.title}>Check your email</Text>
         <Text style={styles.message}>
           {isSignup
-            ? `We've sent a confirmation link to ${address}. Open it to activate your account, then come back and log in.`
-            : `If an account exists for ${address}, we've sent a link to reset your password.`}{' '}
+            ? `We've sent a confirmation link to ${address}. Tap it to activate your account.`
+            : `If an account exists for ${address}, we've sent a link to choose a new password.`}{' '}
           It may take a few minutes to arrive. Check your spam folder too.
+        </Text>
+        <Text style={styles.samePhone}>
+          Open the link on this phone, the same one you're using now.
         </Text>
 
         <View style={styles.note}>
           <Text style={styles.noteText}>
-            DEVELOPMENT NOTE: emails are only delivered to the project owner's address for now. The
-            page the link opens may look like an error. That is normal, and your account is still
-            confirmed.
+            DEVELOPMENT NOTE: emails are only delivered to the project owner's address for now, and
+            only a couple per hour.
           </Text>
         </View>
       </View>
@@ -55,6 +57,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
     paddingHorizontal: spacing.md,
+  },
+  samePhone: {
+    fontSize: fontSize.small,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    textAlign: 'center',
+    marginTop: spacing.md,
   },
   note: {
     backgroundColor: colors.outdatedLight,

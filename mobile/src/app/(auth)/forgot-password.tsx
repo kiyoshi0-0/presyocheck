@@ -39,9 +39,9 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthLayout
       title="Forgot your password?"
-      subtitle="Enter your email and we'll send you a link to reset it."
+      subtitle="Enter your email and we'll send you a link to choose a new one."
       showBack
-      demoText="DEVELOPMENT NOTE: reset emails are only sent to the project owner's address, and finishing a reset inside the app is added in a later step."
+      demoText="DEVELOPMENT NOTE: reset emails are only sent to the project owner's address, and only a couple per hour."
     >
       {formError ? (
         <View style={styles.formError}>

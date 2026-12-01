@@ -20,6 +20,7 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
     autoRefreshToken: true, // keeps users signed in by renewing their session
     persistSession: true,
     detectSessionInUrl: false, // we are an app, not a website
+    flowType: 'pkce', // email links carry a one-time code, never the login tokens themselves
   },
 });
 

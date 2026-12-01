@@ -116,3 +116,10 @@ PROGRESS LOG (add)
 - [x] Phase 4 Steps 1-7: Supabase project, all MVP tables, auth settings
 
 - [x] PHASE 4 COMPLETE: all MVP data in Supabase, real auth, product photos
+
+AUTH LINKS
+- App scheme: presyocheck. Supabase redirect URLs: presyocheck://** and exp://**
+- BEFORE LAUNCH: remove exp://** from Redirect URLs. Set Site URL to the real website.
+- Flow type: PKCE. Links must be opened on the same phone that requested them.
+- [x] Phase 5 Step 1: category shortcuts, sort, filters
+
