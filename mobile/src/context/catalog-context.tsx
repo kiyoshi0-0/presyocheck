@@ -71,6 +71,7 @@ async function fetchCatalog(): Promise<{ categories: Category[]; products: Produ
     supabase
       .from('products')
       .select('id, name, brand, size, category_id, image_path')
+      .eq('is_active', true)
       .order('name')
       .order('size'),
     supabase.from('current_prices').select('product_id, store_id, amount, observed_at, display_status'),
