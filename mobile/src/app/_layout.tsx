@@ -1,13 +1,22 @@
 // src/app/_layout.tsx
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import {
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+} from '@expo-google-fonts/nunito';
+import { useFonts } from 'expo-font';
 import {
   DarkTheme,
   DefaultTheme,
   Stack,
-  ThemeProvider,
+  ThemeProvider as NavigationThemeProvider,
   type ErrorBoundaryProps,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useMemo, type ReactNode } from 'react';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AppGate } from '@/components/app-gate';
@@ -16,6 +25,7 @@ import { AuthProvider, useAuth } from '@/context/auth-context';
 import { CatalogProvider } from '@/context/catalog-context';
 import { GroceryProvider } from '@/context/grocery-context';
 import { SubmissionsProvider } from '@/context/submissions-context';
+import { AppThemeProvider, useTheme } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -69,14 +79,53 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+// Gives the navigation bar and status bar the app's colours.
+function ThemedShell({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const navigationTheme = useMemo(() => {
+    const base = t.scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: t.colors.background,
+        card: t.colors.surface,
+        text: t.colors.text,
+        border: t.colors.border,
+        primary: t.colors.primary,
+      },
+    };
+  }, [t]);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AuthProvider>
-        <AnimatedSplashOverlay />
-        <RootNavigator />
-      </AuthProvider>
-    </ThemeProvider>
+    <NavigationThemeProvider value={navigationTheme}>
+      <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+      {children}
+    </NavigationThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+  });
+
+  // Wait for the fonts (the splash screen stays up). If they fail to load, carry on without them.
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <AppThemeProvider>
+      <ThemedShell>
+        <AuthProvider>
+          <AnimatedSplashOverlay />
+          <RootNavigator />
+        </AuthProvider>
+      </ThemedShell>
+    </AppThemeProvider>
   );
 }

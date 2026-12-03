@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
 import { Button } from './button';
 import { Chip } from './chip';
 
@@ -19,6 +19,39 @@ type Props = {
   onConfirm: (name: string) => void;
 };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: t.colors.overlay,
+      justifyContent: 'flex-start',
+      paddingTop: 96,
+      paddingHorizontal: t.spacing.lg,
+    },
+    dialog: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.lg,
+      padding: t.spacing.xl,
+      ...t.shadows.pop,
+    },
+    title: { ...t.type.heading, color: t.colors.text },
+    input: {
+      marginTop: t.spacing.md,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      paddingHorizontal: t.spacing.md,
+      paddingVertical: t.spacing.md,
+      ...t.type.body,
+      color: t.colors.text,
+      backgroundColor: t.colors.background,
+    },
+    error: { ...t.type.small, color: t.colors.danger, marginTop: t.spacing.xs },
+    suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm, marginTop: t.spacing.md },
+    buttons: { flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.lg },
+    buttonCell: { flex: 1 },
+  });
+
 export function NameDialog({
   visible,
   title,
@@ -31,6 +64,8 @@ export function NameDialog({
   onCancel,
   onConfirm,
 }: Props) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [text, setText] = useState(initialValue);
   const [error, setError] = useState('');
 
@@ -60,12 +95,14 @@ export function NameDialog({
           <TextInput
             style={styles.input}
             value={text}
-            onChangeText={(t) => {
-              setText(t);
+            onChangeText={(next) => {
+              setText(next);
               if (error) setError('');
             }}
             placeholder={placeholder}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={t.colors.textMuted}
+            selectionColor={t.colors.primary}
+            keyboardAppearance={t.scheme}
             maxLength={maxLength}
             autoFocus
             returnKeyType="done"
@@ -94,34 +131,3 @@ export function NameDialog({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  // A semi-transparent dark layer behind the dialog (this one-off color isn't in the theme).
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-    justifyContent: 'flex-start',
-    paddingTop: 96,
-    paddingHorizontal: spacing.lg,
-  },
-  dialog: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-  },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  input: {
-    marginTop: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
-  error: { color: colors.danger, fontSize: fontSize.small, marginTop: spacing.xs },
-  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
-  buttons: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
-  buttonCell: { flex: 1 },
-});

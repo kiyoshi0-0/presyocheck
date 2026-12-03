@@ -1,17 +1,55 @@
 // src/components/error-screen.tsx
 // Shown instead of a blank screen when something unexpected goes wrong.
-// It avoids hooks and providers on purpose, so it works even when the app is badly broken.
+// It brings its own theme, because it can appear when the rest of the app is broken.
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '../constants/design';
+import { AppThemeProvider, useThemedStyles, type Theme } from '../theme/theme';
 import { Button } from './ui/button';
 
 type Props = { error: Error; onRetry: () => void };
 
-export function ErrorScreen({ error, onRetry }: Props) {
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: t.colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: t.spacing.xl,
+    },
+    bubble: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      backgroundColor: t.colors.surfaceAlt,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: t.spacing.lg,
+    },
+    emoji: { fontSize: 46 },
+    title: { ...t.type.title, color: t.colors.text, textAlign: 'center' },
+    message: { ...t.type.body, color: t.colors.textMuted, textAlign: 'center', marginTop: t.spacing.sm },
+    devBox: {
+      maxHeight: 160,
+      alignSelf: 'stretch',
+      backgroundColor: t.colors.outdatedSoft,
+      borderRadius: t.radius.sm,
+      padding: t.spacing.sm,
+      marginTop: t.spacing.lg,
+    },
+    devTitle: { ...t.type.smallBold, color: t.colors.outdated },
+    devText: { ...t.type.small, color: t.colors.text, marginTop: t.spacing.xs },
+    button: { alignSelf: 'stretch', marginTop: t.spacing.xl },
+  });
+
+function ErrorBody({ error, onRetry }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.screen}>
-      <Text style={styles.emoji}>😵</Text>
+      <View style={styles.bubble}>
+        <Text style={styles.emoji}>😵</Text>
+      </View>
       <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.message}>
         Sorry about that. Your saved lists and account are safe. Please try again.
@@ -31,31 +69,10 @@ export function ErrorScreen({ error, onRetry }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  emoji: { fontSize: 56, marginBottom: spacing.md },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  message: {
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  devBox: {
-    maxHeight: 160,
-    alignSelf: 'stretch',
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  devTitle: { fontSize: fontSize.small, fontWeight: '700', color: colors.outdated },
-  devText: { fontSize: fontSize.small, color: colors.text, marginTop: spacing.xs },
-  button: { alignSelf: 'stretch', marginTop: spacing.xl },
-});
+export function ErrorScreen(props: Props) {
+  return (
+    <AppThemeProvider>
+      <ErrorBody {...props} />
+    </AppThemeProvider>
+  );
+}

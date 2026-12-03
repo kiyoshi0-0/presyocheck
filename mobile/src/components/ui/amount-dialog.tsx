@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '../../constants/design';
 import { parsePeso } from '../../lib/shopping';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
 import { Button } from './button';
 
 type Props = {
@@ -16,7 +16,44 @@ type Props = {
   onConfirm: (value: number | null) => void; // null = the user cleared the price
 };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: t.colors.overlay,
+      justifyContent: 'flex-start',
+      paddingTop: 96,
+      paddingHorizontal: t.spacing.lg,
+    },
+    dialog: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.lg,
+      padding: t.spacing.xl,
+      ...t.shadows.pop,
+    },
+    title: { ...t.type.heading, color: t.colors.text },
+    hint: { ...t.type.small, color: t.colors.textMuted, marginTop: t.spacing.xs },
+    inputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: t.spacing.md,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      paddingHorizontal: t.spacing.md,
+      backgroundColor: t.colors.background,
+    },
+    peso: { ...t.type.price, color: t.colors.textMuted, marginRight: t.spacing.sm },
+    input: { flex: 1, ...t.type.price, color: t.colors.text, paddingVertical: t.spacing.md },
+    error: { ...t.type.small, color: t.colors.danger, marginTop: t.spacing.xs },
+    clearHint: { ...t.type.small, color: t.colors.textMuted, marginTop: t.spacing.sm },
+    buttons: { flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.lg },
+    buttonCell: { flex: 1 },
+  });
+
 export function AmountDialog({ visible, title, hint, initialValue, onCancel, onConfirm }: Props) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [text, setText] = useState(initialValue);
   const [error, setError] = useState('');
 
@@ -53,12 +90,14 @@ export function AmountDialog({ visible, title, hint, initialValue, onCancel, onC
             <TextInput
               style={styles.input}
               value={text}
-              onChangeText={(t) => {
-                setText(t);
+              onChangeText={(next) => {
+                setText(next);
                 if (error) setError('');
               }}
               placeholder="0.00"
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={t.colors.textMuted}
+              selectionColor={t.colors.primary}
+              keyboardAppearance={t.scheme}
               keyboardType="decimal-pad"
               maxLength={10}
               autoFocus
@@ -81,31 +120,3 @@ export function AmountDialog({ visible, title, hint, initialValue, onCancel, onC
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-    justifyContent: 'flex-start',
-    paddingTop: 96,
-    paddingHorizontal: spacing.lg,
-  },
-  dialog: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  hint: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.xs },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-  },
-  peso: { fontSize: fontSize.price, fontWeight: '700', color: colors.textMuted, marginRight: spacing.sm },
-  input: { flex: 1, fontSize: fontSize.price, color: colors.text, paddingVertical: spacing.md },
-  error: { color: colors.danger, fontSize: fontSize.small, marginTop: spacing.xs },
-  clearHint: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.sm },
-  buttons: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
-  buttonCell: { flex: 1 },
-});

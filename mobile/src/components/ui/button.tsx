@@ -1,55 +1,56 @@
 // src/components/ui/button.tsx
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
+import { PressableScale } from './pressable-scale';
 
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'soft' | 'danger';
+  variant?: 'primary' | 'soft' | 'accent' | 'danger';
   disabled?: boolean;
 };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    base: {
+      minHeight: 52,
+      borderRadius: t.radius.md,
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    disabled: { opacity: 0.5 },
+    text: { ...t.type.bodyBold, fontFamily: t.fonts.bodyHeavy, textAlign: 'center' },
+  });
+
 export function Button({ title, onPress, variant = 'primary', disabled = false }: ButtonProps) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const c = t.colors;
+
+  const look = {
+    primary: { bg: c.primary, fg: c.onPrimary, lifted: true },
+    soft: { bg: c.primarySoft, fg: c.primaryStrong, lifted: false },
+    accent: { bg: c.accent, fg: c.onAccent, lifted: true },
+    danger: { bg: c.dangerSoft, fg: c.danger, lifted: false },
+  }[variant];
+
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
+      haptic
+      accessibilityState={{ disabled }}
+      style={[
         styles.base,
-        variantStyles[variant].container,
-        pressed && styles.pressed,
+        { backgroundColor: look.bg },
+        look.lifted && !disabled && t.shadows.card,
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.text, variantStyles[variant].text]}>{title}</Text>
-    </Pressable>
+      <Text style={[styles.text, { color: look.fg }]}>{title}</Text>
+    </PressableScale>
   );
 }
-
-const variantStyles = {
-  primary: {
-    container: { backgroundColor: colors.primary },
-    text: { color: colors.surface },
-  },
-  soft: {
-    container: { backgroundColor: colors.primaryLight },
-    text: { color: colors.primaryDark },
-  },
-  danger: {
-    container: { backgroundColor: colors.dangerLight },
-    text: { color: colors.danger },
-  },
-};
-
-const styles = StyleSheet.create({
-  base: {
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    alignItems: 'center',
-  },
-  pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
-  disabled: { opacity: 0.5 },
-  text: { fontSize: fontSize.body, fontWeight: '700' },
-});

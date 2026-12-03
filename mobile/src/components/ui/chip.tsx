@@ -1,7 +1,8 @@
 // src/components/ui/chip.tsx
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useThemedStyles, type Theme } from '../../theme/theme';
+import { PressableScale } from './pressable-scale';
 
 type ChipProps = {
   label: string;
@@ -10,37 +11,38 @@ type ChipProps = {
   onPress: () => void;
 };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.xs,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.pill,
+      paddingVertical: t.spacing.sm,
+      paddingHorizontal: t.spacing.md,
+    },
+    chipSelected: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
+    emoji: { fontSize: 16 },
+    label: { ...t.type.smallBold, color: t.colors.text },
+    labelSelected: { color: t.colors.onPrimary },
+  });
+
 export function Chip({ label, emoji, selected = false, onPress }: ChipProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        selected && styles.chipSelected,
-        pressed && styles.pressed,
-      ]}
+      haptic
+      scaleTo={0.93}
+      accessibilityState={{ selected }}
+      style={[styles.chip, selected && styles.chipSelected]}
     >
       {emoji ? <Text style={styles.emoji}>{emoji}</Text> : null}
       <Text style={[styles.label, selected && styles.labelSelected]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
-
-const styles = StyleSheet.create({
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  pressed: { transform: [{ scale: 0.96 }], opacity: 0.9 },
-  emoji: { fontSize: fontSize.body },
-  label: { fontSize: fontSize.small, fontWeight: '600', color: colors.text },
-  labelSelected: { color: colors.surface },
-});

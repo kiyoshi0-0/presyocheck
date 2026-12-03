@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors } from '../constants/design';
+import { useThemedStyles, type Theme } from '../theme/theme';
 
 type Props = {
   url: string | null;
@@ -15,7 +15,19 @@ type Props = {
   fit?: 'cover' | 'contain'; // cover fills the box, contain shows the whole photo
 };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    box: {
+      backgroundColor: t.colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    photo: { backgroundColor: t.colors.surface },
+  });
+
 export function ProductImage({ url, emoji, label, style, emojiSize = 32, fit = 'cover' }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [failed, setFailed] = useState(false);
 
   // A different photo address gets a fresh chance to load.
@@ -37,13 +49,3 @@ export function ProductImage({ url, emoji, label, style, emojiSize = 32, fit = '
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  box: {
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  photo: { backgroundColor: colors.surface },
-});

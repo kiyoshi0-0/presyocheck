@@ -1,17 +1,19 @@
 // src/components/app-tabs.tsx
 import { NativeTabs } from 'expo-router/native-tabs';
 
-import { colors } from '@/constants/design';
+import { useTheme } from '@/theme/theme';
 
 export default function AppTabs() {
+  const { colors } = useTheme();
+
   return (
     <NativeTabs
       backgroundColor={colors.surface}
-      indicatorColor={colors.primaryLight}
+      indicatorColor={colors.primarySoft}
       tintColor={colors.primary}
       labelStyle={{
         default: { color: colors.textMuted },
-        selected: { color: colors.primaryDark },
+        selected: { color: colors.primaryStrong },
       }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>

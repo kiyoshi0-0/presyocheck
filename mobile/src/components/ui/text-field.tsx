@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
 
 type Props = TextInputProps & {
   label: string;
@@ -10,19 +10,65 @@ type Props = TextInputProps & {
   isPassword?: boolean; // hides the text and adds a Show/Hide button
 };
 
-export function TextField({ label, error, isPassword = false, ...inputProps }: Props) {
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    wrap: { marginBottom: t.spacing.lg },
+    label: { ...t.type.label, color: t.colors.text, marginBottom: t.spacing.xs + 2 },
+    box: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: t.colors.surface,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      paddingHorizontal: t.spacing.md,
+    },
+    boxFocused: { borderColor: t.colors.primary },
+    boxError: { borderColor: t.colors.danger },
+    boxDisabled: { opacity: 0.65, backgroundColor: t.colors.surfaceAlt },
+    input: {
+      flex: 1,
+      ...t.type.body,
+      color: t.colors.text,
+      paddingVertical: t.spacing.md,
+    },
+    toggle: { ...t.type.smallBold, color: t.colors.primaryStrong, paddingLeft: t.spacing.sm },
+    error: { ...t.type.small, color: t.colors.danger, marginTop: t.spacing.xs },
+  });
+
+export function TextField({ label, error, isPassword = false, onFocus, onBlur, ...inputProps }: Props) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [hidden, setHidden] = useState(true);
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.box, error ? styles.boxError : null]}>
+      <View
+        style={[
+          styles.box,
+          focused && styles.boxFocused,
+          error ? styles.boxError : null,
+          inputProps.editable === false && styles.boxDisabled,
+        ]}
+      >
         <TextInput
           {...inputProps}
           style={styles.input}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={t.colors.textMuted}
+          selectionColor={t.colors.primary}
+          keyboardAppearance={t.scheme}
           secureTextEntry={isPassword && hidden}
           autoCorrect={false}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
         />
         {isPassword && (
           <Pressable onPress={() => setHidden(!hidden)} hitSlop={10}>
@@ -34,21 +80,3 @@ export function TextField({ label, error, isPassword = false, ...inputProps }: P
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { marginBottom: spacing.lg },
-  label: { fontSize: fontSize.small, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
-  box: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-  },
-  boxError: { borderColor: colors.danger },
-  input: { flex: 1, fontSize: fontSize.body, color: colors.text, paddingVertical: spacing.md },
-  toggle: { fontSize: fontSize.small, fontWeight: '700', color: colors.primary, paddingLeft: spacing.sm },
-  error: { fontSize: fontSize.small, color: colors.danger, marginTop: spacing.xs },
-});

@@ -4,14 +4,41 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, spacing } from '../constants/design';
 import { useAuth } from '../context/auth-context';
 import { useCatalog } from '../context/catalog-context';
 import { useGrocery } from '../context/grocery-context';
 import { useSubmissions } from '../context/submissions-context';
+import { useTheme, useThemedStyles, type Theme } from '../theme/theme';
 import { Button } from './ui/button';
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: t.colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: t.spacing.xl,
+    },
+    bubble: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      backgroundColor: t.colors.surfaceAlt,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: t.spacing.lg,
+    },
+    emoji: { fontSize: 46 },
+    title: { ...t.type.heading, color: t.colors.text, textAlign: 'center' },
+    message: { ...t.type.body, color: t.colors.textMuted, textAlign: 'center', marginTop: t.spacing.sm },
+    button: { alignSelf: 'stretch', marginTop: t.spacing.xl },
+    loading: { ...t.type.bodyBold, color: t.colors.textMuted, marginTop: t.spacing.md },
+  });
+
 export function AppGate({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { user } = useAuth();
   const catalog = useCatalog();
   const lists = useGrocery();
@@ -40,7 +67,9 @@ export function AppGate({ children }: { children: ReactNode }) {
 
     return (
       <View style={styles.screen}>
-        <Text style={styles.emoji}>📡</Text>
+        <View style={styles.bubble}>
+          <Text style={styles.emoji}>📡</Text>
+        </View>
         <Text style={styles.title}>Couldn't load your data</Text>
         <Text style={styles.message}>{message}</Text>
         <View style={styles.button}>
@@ -52,28 +81,8 @@ export function AppGate({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.screen}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator size="large" color={t.colors.primary} />
       <Text style={styles.loading}>Loading…</Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  emoji: { fontSize: 56, marginBottom: spacing.md },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  message: {
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  button: { alignSelf: 'stretch', marginTop: spacing.xl },
-  loading: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.md },
-});

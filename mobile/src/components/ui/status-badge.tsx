@@ -2,36 +2,42 @@
 // Shows how trustworthy a price is. These names match our database plan.
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
 
 export type PriceStatus = 'verified' | 'user_submitted' | 'outdated' | 'no_price';
 
-const config: Record<PriceStatus, { label: string; color: string; background: string }> = {
-  verified: { label: 'Verified', color: colors.verified, background: colors.verifiedLight },
-  user_submitted: {
-    label: 'User-submitted',
-    color: colors.userSubmitted,
-    background: colors.userSubmittedLight,
-  },
-  outdated: { label: 'Outdated', color: colors.outdated, background: colors.outdatedLight },
-  no_price: { label: 'No price', color: colors.noPrice, background: colors.noPriceLight },
-};
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.xs + 2,
+      alignSelf: 'flex-start',
+      paddingHorizontal: t.spacing.md,
+      paddingVertical: t.spacing.xs,
+      borderRadius: t.radius.pill,
+    },
+    dot: { width: 8, height: 8, borderRadius: 4 },
+    text: { ...t.type.smallBold },
+  });
 
 export function StatusBadge({ status }: { status: PriceStatus }) {
-  const { label, color, background } = config[status];
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const c = t.colors;
+
+  const looks: Record<PriceStatus, { label: string; color: string; background: string }> = {
+    verified: { label: 'Verified', color: c.verified, background: c.verifiedSoft },
+    user_submitted: { label: 'User-submitted', color: c.userSubmitted, background: c.userSubmittedSoft },
+    outdated: { label: 'Outdated', color: c.outdated, background: c.outdatedSoft },
+    no_price: { label: 'No price', color: c.noPrice, background: c.noPriceSoft },
+  };
+  const look = looks[status];
+
   return (
-    <View style={[styles.badge, { backgroundColor: background }]}>
-      <Text style={[styles.text, { color }]}>{label}</Text>
+    <View style={[styles.badge, { backgroundColor: look.background }]}>
+      <View style={[styles.dot, { backgroundColor: look.color }]} />
+      <Text style={[styles.text, { color: look.color }]}>{look.label}</Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  badge: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    alignSelf: 'flex-start',
-  },
-  text: { fontSize: fontSize.small, fontWeight: '600' },
-});
