@@ -1,15 +1,20 @@
-// src/app/list-totals/[id].tsx
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackButton } from '../../components/ui/back-button';
 import { Card } from '../../components/ui/card';
+import { CountUp } from '../../components/ui/count-up';
 import { EmptyState } from '../../components/ui/empty-state';
-import { colors, fontSize, radius, spacing, storeColors } from '../../constants/design';
+import { FadeIn } from '../../components/ui/fade-in';
+import { Notice } from '../../components/ui/notice';
+import { Txt } from '../../components/ui/txt';
 import { useCatalog } from '../../context/catalog-context';
 import { useGrocery } from '../../context/grocery-context';
 import { summarizeList, type ExcludedItem, type StoreTotal } from '../../lib/list-totals';
 import { formatPeso, storeNames } from '../../lib/pricing';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
+import { storeColors } from '../../theme/tokens';
 
 const excludedReasons: Record<ExcludedItem['reason'], string> = {
   custom: 'Custom item, no store prices',
@@ -17,52 +22,87 @@ const excludedReasons: Record<ExcludedItem['reason'], string> = {
   unavailable: 'Product no longer in the catalog',
 };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    hero: {
+      backgroundColor: t.colors.primary,
+      borderRadius: t.radius.lg,
+      padding: t.spacing.xl,
+      alignItems: 'center',
+      gap: 4,
+      marginTop: t.spacing.lg,
+      overflow: 'hidden',
+      ...t.shadows.pop,
+    },
+    saveChip: {
+      backgroundColor: t.colors.accent,
+      borderRadius: t.radius.pill,
+      paddingHorizontal: t.spacing.md,
+      paddingVertical: t.spacing.xs + 2,
+      marginTop: t.spacing.sm,
+    },
+    heading: { marginTop: t.spacing.xl, marginBottom: t.spacing.sm },
+    column: { gap: t.spacing.md },
+    winner: { borderColor: t.colors.primary, borderWidth: 2 },
+    storeHead: { flexDirection: 'row', alignItems: 'center' },
+    dot: { width: 12, height: 12, borderRadius: 6, marginRight: t.spacing.sm },
+    pickRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: t.spacing.md, gap: t.spacing.md },
+    divider: { borderTopWidth: 1, borderTopColor: t.colors.border },
+  });
+
 function StoreTotalCard({ s, winner }: { s: StoreTotal; winner: StoreTotal | null }) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const isWinner = winner?.store === s.store;
   const extra = winner && s.complete && !isWinner ? s.total - winner.total : null;
 
   return (
-    <Card style={isWinner && styles.winnerCard}>
-      <View style={styles.storeHeader}>
+    <Card style={isWinner && styles.winner}>
+      <View style={styles.storeHead}>
         <View style={[styles.dot, { backgroundColor: storeColors[s.store] }]} />
-        <View style={styles.storeHeaderMain}>
-          <Text style={styles.storeName}>{storeNames[s.store]}</Text>
-          {isWinner && <Text style={styles.lowestTag}>Lowest total</Text>}
-          {!s.complete && <Text style={styles.partialTag}>Partial total</Text>}
+        <View style={{ flex: 1 }}>
+          <Txt variant="bodyBold">{storeNames[s.store]}</Txt>
+          {isWinner && (
+            <Txt variant="smallBold" tone="primaryStrong">
+              🏆 Lowest total
+            </Txt>
+          )}
+          {!s.complete && (
+            <Txt variant="smallBold" tone="outdated">
+              Partial total
+            </Txt>
+          )}
         </View>
-        <Text style={[styles.storeTotal, !s.complete && styles.partialAmount]}>
+        <Txt variant="price" tone={s.complete ? 'text' : 'textMuted'}>
           {formatPeso(s.total)}
-        </Text>
+        </Txt>
       </View>
 
       {extra !== null && extra > 0 && (
-        <Text style={styles.extra}>
+        <Txt variant="smallBold" tone="danger" style={{ marginTop: t.spacing.sm }}>
           {formatPeso(extra)} more than {storeNames[winner!.store]}
-        </Text>
+        </Txt>
       )}
       {extra !== null && extra === 0 && (
-        <Text style={styles.extra}>Same total as {storeNames[winner!.store]}</Text>
+        <Txt variant="smallBold" tone="danger" style={{ marginTop: t.spacing.sm }}>
+          Same total as {storeNames[winner!.store]}
+        </Txt>
       )}
-
       {!s.complete && (
-        <View style={styles.warningBox}>
-          <Text style={styles.warningText}>
-            No price recorded for: {s.missingNames.join(', ')}. This total is not comparable
-            with the other stores.
-          </Text>
-        </View>
+        <Notice kind="warn" style={{ marginTop: t.spacing.sm }}>
+          No price recorded for: {s.missingNames.join(', ')}. This total is not comparable with the other stores.
+        </Notice>
       )}
-
       {s.outdatedCount > 0 && (
-        <Text style={styles.note}>
+        <Txt variant="small" tone="textMuted" style={{ marginTop: 4 }}>
           Includes {s.outdatedCount} outdated {s.outdatedCount === 1 ? 'price' : 'prices'}
-        </Text>
+        </Txt>
       )}
       {s.unverifiedCount > 0 && (
-        <Text style={styles.note}>
-          Includes {s.unverifiedCount} unverified user-submitted{' '}
-          {s.unverifiedCount === 1 ? 'price' : 'prices'}
-        </Text>
+        <Txt variant="small" tone="textMuted" style={{ marginTop: 4 }}>
+          Includes {s.unverifiedCount} unverified user-submitted {s.unverifiedCount === 1 ? 'price' : 'prices'}
+        </Txt>
       )}
     </Card>
   );
@@ -70,33 +110,24 @@ function StoreTotalCard({ s, winner }: { s: StoreTotal; winner: StoreTotal | nul
 
 export default function ListTotalsScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { lists } = useGrocery();
   const { getProduct } = useCatalog();
   const list = lists.find((l) => l.id === id);
-
-  const backButton = (
-    <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-      <Text style={styles.backText}>‹ Back</Text>
-    </Pressable>
-  );
+  const top = insets.top + t.spacing.lg;
 
   if (!list) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.padded}>{backButton}</View>
-        <EmptyState
-          emoji="🤷"
-          title="List not found"
-          message="This list may have been deleted. Go back and choose another one."
-        />
+      <View style={[styles.screen, { paddingTop: top, paddingHorizontal: t.spacing.lg }]}>
+        <BackButton />
+        <EmptyState emoji="🤷" title="List not found" message="This list may have been deleted. Go back and choose another one." />
       </View>
     );
   }
 
   const summary = summarizeList(list.items, getProduct);
-
   const sortedStores = [...summary.stores].sort((a, b) => {
     if (a.complete !== b.complete) return a.complete ? -1 : 1;
     return a.total - b.total;
@@ -104,16 +135,16 @@ export default function ListTotalsScreen() {
 
   const header = (
     <View>
-      {backButton}
-      <Text style={styles.title}>Store totals</Text>
-      <Text style={styles.subtitle}>{list.name}</Text>
+      <BackButton />
+      <Txt variant="title">Store totals</Txt>
+      <Txt tone="textMuted">{list.name}</Txt>
     </View>
   );
 
   if (list.items.length === 0 || summary.comparableCount === 0) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.padded}>{header}</View>
+      <View style={[styles.screen, { paddingTop: top, paddingHorizontal: t.spacing.lg }]}>
+        {header}
         <EmptyState
           emoji="🧮"
           title={list.items.length === 0 ? 'This list is empty' : 'Nothing to compare yet'}
@@ -132,173 +163,116 @@ export default function ListTotalsScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={{
-        paddingTop: insets.top + spacing.lg,
-        paddingBottom: insets.bottom + spacing.xxl,
-        paddingHorizontal: spacing.lg,
-      }}
+      contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + t.spacing.xxl, paddingHorizontal: t.spacing.lg }}
     >
       {header}
 
-      <View style={styles.estimateNote}>
-        <Text style={styles.estimateNoteText}>
-          ESTIMATE ONLY: based on recorded prices, which may be outdated or differ in store.
-          SAMPLE DATA: invented values for testing, not real store prices.
-        </Text>
-      </View>
+      <Notice kind="warn" style={{ marginTop: t.spacing.md }}>
+        ESTIMATE ONLY: based on recorded prices, which may be outdated or differ in store. SAMPLE DATA: invented values for testing.
+      </Notice>
 
-      <Card style={styles.hero}>
-        {winner ? (
-          <>
-            <Text style={styles.heroLabel}>Lowest estimated total from a single store</Text>
-            <Text style={styles.heroPrice}>{formatPeso(winner.total)}</Text>
-            <Text style={styles.heroStore}>at {storeNames[winner.store]}</Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.heroLabel}>No single store has every price</Text>
-            <Text style={styles.heroNone}>
-              Each store is missing at least one price, so the totals below are partial and cannot
-              be ranked fairly.
-            </Text>
-          </>
-        )}
-      </Card>
+      <FadeIn>
+        <View style={styles.hero}>
+          {winner ? (
+            <>
+              <Txt variant="small" tone="onPrimary" style={{ opacity: 0.9, textAlign: 'center' }}>
+                Lowest estimated total from a single store
+              </Txt>
+              <CountUp value={winner.total} variant="priceBig" tone="onPrimary" />
+              <Txt variant="bodyBold" tone="onPrimary">
+                🏆 {storeNames[winner.store]}
+              </Txt>
+              {savings !== null && savings > 0 && (
+                <View style={styles.saveChip}>
+                  <Txt variant="smallBold" tone="onAccent">
+                    Split the shop and save {formatPeso(savings)} more
+                  </Txt>
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              <Txt variant="bodyBold" tone="onPrimary">
+                No single store has every price
+              </Txt>
+              <Txt tone="onPrimary" style={{ textAlign: 'center', opacity: 0.9 }}>
+                Each store is missing at least one price, so the totals below are partial and cannot be ranked fairly.
+              </Txt>
+            </>
+          )}
+        </View>
+      </FadeIn>
 
-      <Text style={styles.heading}>Totals by store</Text>
+      <Txt variant="heading" style={styles.heading}>
+        Totals by store
+      </Txt>
       <View style={styles.column}>
         {sortedStores.map((s) => (
           <StoreTotalCard key={s.store} s={s} winner={winner} />
         ))}
       </View>
 
-      <Text style={styles.heading}>Cheapest store for each item</Text>
+      <Txt variant="heading" style={styles.heading}>
+        Cheapest store for each item
+      </Txt>
       <Card>
         {picks.map((p, index) => (
           <View key={p.itemId} style={[styles.pickRow, index > 0 && styles.divider]}>
-            <View style={styles.pickMain}>
-              <Text style={styles.pickName}>
+            <View style={{ flex: 1 }}>
+              <Txt variant="bodyBold">
                 {p.name} × {p.quantity}
-              </Text>
-              <Text style={styles.pickMeta}>
+              </Txt>
+              <Txt variant="small" tone="textMuted">
                 {storeNames[p.store]} · {formatPeso(p.unitPrice)} each
-              </Text>
+              </Txt>
             </View>
-            <Text style={styles.pickTotal}>{formatPeso(p.lineTotal)}</Text>
+            <Txt variant="bodyBold">{formatPeso(p.lineTotal)}</Txt>
           </View>
         ))}
         <View style={[styles.pickRow, styles.divider]}>
-          <Text style={styles.mixedLabel}>If you buy each item where it's cheapest</Text>
-          <Text style={styles.mixedTotal}>{mixedTotal !== null ? formatPeso(mixedTotal) : '—'}</Text>
+          <Txt variant="bodyBold" tone="primaryStrong" style={{ flex: 1 }}>
+            If you buy each item where it's cheapest
+          </Txt>
+          <Txt variant="price" tone="primaryStrong">
+            {mixedTotal !== null ? formatPeso(mixedTotal) : '—'}
+          </Txt>
         </View>
       </Card>
 
       {winner && savings !== null && savings > 0 && (
-        <Text style={styles.savings}>
-          That saves {formatPeso(savings)} compared with buying everything at{' '}
-          {storeNames[winner.store]}, but you would need to visit more than one store.
-        </Text>
+        <Txt variant="smallBold" tone="primaryStrong" style={{ marginTop: t.spacing.sm }}>
+          That saves {formatPeso(savings)} compared with buying everything at {storeNames[winner.store]}, but you would need to
+          visit more than one store.
+        </Txt>
       )}
       {winner && savings === 0 && (
-        <Text style={styles.savings}>
+        <Txt variant="smallBold" tone="primaryStrong" style={{ marginTop: t.spacing.sm }}>
           Buying everything at {storeNames[winner.store]} is already the cheapest option.
-        </Text>
+        </Txt>
       )}
 
       {excluded.length > 0 && (
         <>
-          <Text style={styles.heading}>Not included in the totals</Text>
+          <Txt variant="heading" style={styles.heading}>
+            Not included in the totals
+          </Txt>
           <Card>
             {excluded.map((e, index) => (
-              <View key={`${e.name}-${index}`} style={[styles.excludedRow, index > 0 && styles.divider]}>
-                <Text style={styles.excludedName}>{e.name}</Text>
-                <Text style={styles.excludedReason}>{excludedReasons[e.reason]}</Text>
+              <View key={`${e.name}-${index}`} style={[{ paddingVertical: t.spacing.sm }, index > 0 && styles.divider]}>
+                <Txt variant="bodyBold">{e.name}</Txt>
+                <Txt variant="small" tone="textMuted">
+                  {excludedReasons[e.reason]}
+                </Txt>
               </View>
             ))}
           </Card>
         </>
       )}
 
-      <Text style={styles.disclaimer}>
-        Totals cover all items on the list, including ones already marked purchased. Only items with
-        the same product and size are compared.
-      </Text>
+      <Txt variant="small" tone="textMuted" style={{ marginTop: t.spacing.xl, textAlign: 'center' }}>
+        Totals cover all items on the list, including ones already marked purchased. Only items with the same product and
+        size are compared.
+      </Txt>
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  padded: { paddingHorizontal: spacing.lg },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.sm },
-  backText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
-  estimateNote: {
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.md,
-  },
-  estimateNoteText: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
-  hero: { marginTop: spacing.lg, alignItems: 'center' },
-  heroLabel: { fontSize: fontSize.small, color: colors.textMuted, textAlign: 'center' },
-  heroPrice: { fontSize: 36, fontWeight: '800', color: colors.primary, marginTop: spacing.xs },
-  heroStore: { fontSize: fontSize.body, color: colors.text },
-  heroNone: {
-    fontSize: fontSize.body,
-    color: colors.text,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  heading: {
-    fontSize: fontSize.heading,
-    fontWeight: '700',
-    color: colors.text,
-    marginTop: spacing.xl,
-    marginBottom: spacing.sm,
-  },
-  column: { gap: spacing.md },
-  winnerCard: { borderColor: colors.primary, borderWidth: 2 },
-  storeHeader: { flexDirection: 'row', alignItems: 'center' },
-  dot: { width: 12, height: 12, borderRadius: radius.pill, marginRight: spacing.sm },
-  storeHeaderMain: { flex: 1 },
-  storeName: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  lowestTag: { fontSize: fontSize.small, fontWeight: '700', color: colors.primaryDark },
-  partialTag: { fontSize: fontSize.small, fontWeight: '700', color: colors.outdated },
-  storeTotal: { fontSize: fontSize.price, fontWeight: '800', color: colors.text },
-  partialAmount: { color: colors.textMuted },
-  extra: { fontSize: fontSize.small, color: colors.danger, fontWeight: '600', marginTop: spacing.sm },
-  warningBox: {
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  warningText: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
-  note: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.xs },
-  pickRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  pickMain: { flex: 1 },
-  pickName: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  pickMeta: { fontSize: fontSize.small, color: colors.textMuted },
-  pickTotal: { fontSize: fontSize.body, fontWeight: '800', color: colors.text },
-  mixedLabel: { flex: 1, fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark },
-  mixedTotal: { fontSize: fontSize.price, fontWeight: '800', color: colors.primaryDark },
-  savings: { fontSize: fontSize.small, fontWeight: '600', color: colors.primaryDark, marginTop: spacing.sm },
-  excludedRow: { paddingVertical: spacing.sm },
-  excludedName: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  excludedReason: { fontSize: fontSize.small, color: colors.textMuted },
-  disclaimer: {
-    fontSize: fontSize.small,
-    color: colors.textMuted,
-    marginTop: spacing.xl,
-    textAlign: 'center',
-  },
-});

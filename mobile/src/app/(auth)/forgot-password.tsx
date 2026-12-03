@@ -1,12 +1,10 @@
-// src/app/(auth)/forgot-password.tsx
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 
 import { AuthLayout } from '../../components/auth-layout';
 import { Button } from '../../components/ui/button';
+import { Notice } from '../../components/ui/notice';
 import { TextField } from '../../components/ui/text-field';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
 import { useAuth } from '../../context/auth-context';
 import { validateEmail } from '../../lib/validation';
 
@@ -38,17 +36,12 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthLayout
-      title="Forgot your password?"
+      title="Forgot your password? 🔑"
       subtitle="Enter your email and we'll send you a link to choose a new one."
       showBack
       demoText="DEVELOPMENT NOTE: reset emails are only sent to the project owner's address, and only a couple per hour."
     >
-      {formError ? (
-        <View style={styles.formError}>
-          <Text style={styles.formErrorText}>{formError}</Text>
-        </View>
-      ) : null}
-
+      {formError ? <Notice kind="error" style={{ marginBottom: 16 }}>{formError}</Notice> : null}
       <TextField
         label="Email"
         value={email}
@@ -65,13 +58,3 @@ export default function ForgotPasswordScreen() {
     </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  formError: {
-    backgroundColor: colors.dangerLight,
-    borderRadius: radius.sm,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  formErrorText: { fontSize: fontSize.small, fontWeight: '600', color: colors.danger },
-});

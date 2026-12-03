@@ -1,20 +1,41 @@
-// src/components/product-picker.tsx
-// Full-screen picker: search the catalog and add products to one list.
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fontSize, radius, spacing } from '../constants/design';
 import { useCatalog } from '../context/catalog-context';
 import { useGrocery } from '../context/grocery-context';
 import { findCheapest, formatPeso, storeNames } from '../lib/pricing';
 import { filterProducts } from '../lib/search';
+import { useThemedStyles, type Theme } from '../theme/theme';
 import { Button } from './ui/button';
 import { EmptyState } from './ui/empty-state';
+import { SearchBox } from './ui/search-box';
+import { Txt } from './ui/txt';
 
 type Props = { visible: boolean; listId: string; onClose: () => void };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.spacing.lg },
+    search: { paddingHorizontal: t.spacing.lg },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.md,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.lg,
+      padding: t.spacing.md,
+      marginBottom: t.spacing.md,
+    },
+    rowMain: { flex: 1 },
+    addCell: { width: 100 },
+  });
+
 export function ProductPicker({ visible, listId, onClose }: Props) {
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { lists, addItem } = useGrocery();
   const { products } = useCatalog();
@@ -29,37 +50,29 @@ export function ProductPicker({ visible, listId, onClose }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+      <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Add products</Text>
+          <Txt variant="title" tone="primaryStrong">
+            Add products
+          </Txt>
           <Pressable onPress={onClose} hitSlop={12}>
-            <Text style={styles.done}>Done</Text>
+            <Txt variant="bodyBold" tone="primaryStrong">
+              Done
+            </Txt>
           </Pressable>
         </View>
 
-        <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>🔍</Text>
-          <TextInput
-            style={styles.input}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search products…"
-            placeholderTextColor={colors.textMuted}
-            autoCorrect={false}
-          />
+        <View style={styles.search}>
+          <SearchBox value={query} onChangeText={setQuery} placeholder="Search products…" />
         </View>
 
         <FlatList
           data={results}
           keyExtractor={(p) => p.id}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xxl }}
+          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}
           ListEmptyComponent={
-            <EmptyState
-              emoji="🔎"
-              title="No products found"
-              message="Try a different word. You can also add a custom item."
-            />
+            <EmptyState emoji="🔎" title="No products found" message="Try a different word. You can also add a custom item." />
           }
           renderItem={({ item }) => {
             const cheapest = findCheapest(item.prices);
@@ -67,16 +80,18 @@ export function ProductPicker({ visible, listId, onClose }: Props) {
             return (
               <View style={styles.row}>
                 <View style={styles.rowMain}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.meta}>
+                  <Txt variant="bodyBold">{item.name}</Txt>
+                  <Txt variant="small" tone="textMuted">
                     {item.brand} · {item.size}
-                  </Text>
-                  <Text style={styles.price}>
-                    {cheapest
-                      ? `From ${formatPeso(cheapest.amount)} at ${storeNames[cheapest.store]}`
-                      : 'No prices recorded'}
-                  </Text>
-                  {inList && <Text style={styles.inList}>✓ In list ×{inList.quantity}</Text>}
+                  </Txt>
+                  <Txt variant="small" style={{ marginTop: 4 }}>
+                    {cheapest ? `From ${formatPeso(cheapest.amount)} at ${storeNames[cheapest.store]}` : 'No prices recorded'}
+                  </Txt>
+                  {inList && (
+                    <Txt variant="smallBold" tone="primaryStrong">
+                      ✓ In list ×{inList.quantity}
+                    </Txt>
+                  )}
                 </View>
                 <View style={styles.addCell}>
                   <Button
@@ -93,45 +108,3 @@ export function ProductPicker({ visible, listId, onClose }: Props) {
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.primary },
-  done: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.lg,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-  },
-  searchIcon: { fontSize: fontSize.body, marginRight: spacing.sm },
-  input: { flex: 1, fontSize: fontSize.body, color: colors.text, paddingVertical: spacing.md },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  rowMain: { flex: 1 },
-  name: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.small, color: colors.textMuted },
-  price: { fontSize: fontSize.small, color: colors.text, marginTop: spacing.xs },
-  inList: { fontSize: fontSize.small, fontWeight: '700', color: colors.primaryDark, marginTop: 2 },
-  addCell: { width: 96 },
-});

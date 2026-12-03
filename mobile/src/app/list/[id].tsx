@@ -1,51 +1,97 @@
-// src/app/list/[id].tsx
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProductPicker } from '../../components/product-picker';
+import { BackButton } from '../../components/ui/back-button';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
 import { NameDialog } from '../../components/ui/name-dialog';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { PressableScale } from '../../components/ui/pressable-scale';
+import { ProgressBar } from '../../components/ui/progress-bar';
+import { Txt } from '../../components/ui/txt';
 import { useCatalog } from '../../context/catalog-context';
 import { useGrocery, type GroceryItem } from '../../context/grocery-context';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
+
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    padded: { paddingHorizontal: t.spacing.lg },
+    addRow: { flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.lg },
+    cell: { flex: 1 },
+    sep: { height: t.spacing.md },
+    done: { opacity: 0.6 },
+    itemRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+    itemMain: { flex: 1 },
+    check: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      borderWidth: 2,
+      borderColor: t.colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    checked: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
+    stepper: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+    step: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: t.colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: t.spacing.md },
+  });
 
 function CheckBox({ checked, onPress }: { checked: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      haptic
       hitSlop={10}
-      style={[styles.checkbox, checked && styles.checkboxChecked]}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      style={[styles.check, checked && styles.checked]}
     >
-      {checked && <Text style={styles.checkmark}>✓</Text>}
-    </Pressable>
+      {checked && (
+        <Txt variant="smallBold" style={{ color: t.colors.onPrimary }}>
+          ✓
+        </Txt>
+      )}
+    </PressableScale>
   );
 }
 
-function QuantityStepper({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (next: number) => void;
-}) {
+function QuantityStepper({ value, onChange }: { value: number; onChange: (next: number) => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stepper}>
-      <Pressable
+      <PressableScale
         onPress={() => onChange(value - 1)}
         disabled={value <= 1}
         hitSlop={8}
-        style={[styles.stepButton, value <= 1 && styles.stepDisabled]}
+        accessibilityLabel="Decrease quantity"
+        style={[styles.step, value <= 1 && { opacity: 0.4 }]}
       >
-        <Text style={styles.stepText}>−</Text>
-      </Pressable>
-      <Text style={styles.quantity}>{value}</Text>
-      <Pressable onPress={() => onChange(value + 1)} hitSlop={8} style={styles.stepButton}>
-        <Text style={styles.stepText}>+</Text>
-      </Pressable>
+        <Txt variant="heading" tone="primaryStrong">
+          −
+        </Txt>
+      </PressableScale>
+      <Txt variant="bodyBold" style={{ minWidth: 24, textAlign: 'center' }}>
+        {value}
+      </Txt>
+      <PressableScale onPress={() => onChange(value + 1)} hitSlop={8} accessibilityLabel="Increase quantity" style={styles.step}>
+        <Txt variant="heading" tone="primaryStrong">
+          +
+        </Txt>
+      </PressableScale>
     </View>
   );
 }
@@ -53,6 +99,8 @@ function QuantityStepper({
 export default function ListDetailsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { lists, addItem, updateItem, removeItem } = useGrocery();
   const { getProduct } = useCatalog();
@@ -62,28 +110,17 @@ export default function ListDetailsScreen() {
 
   const list = lists.find((l) => l.id === id);
 
-  const backButton = (
-    <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-      <Text style={styles.backText}>‹ Back</Text>
-    </Pressable>
-  );
-
   if (!list) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.padded}>{backButton}</View>
-        <EmptyState
-          emoji="🤷"
-          title="List not found"
-          message="This list may have been deleted. Go back and choose another one."
-        />
+      <View style={[styles.screen, styles.padded, { paddingTop: insets.top + t.spacing.lg }]}>
+        <BackButton />
+        <EmptyState emoji="🤷" title="List not found" message="This list may have been deleted. Go back and choose another one." />
       </View>
     );
   }
 
   const total = list.items.length;
   const purchasedCount = list.items.filter((i) => i.purchased).length;
-  const percent = total === 0 ? 0 : Math.round((purchasedCount / total) * 100);
   const noteItem = noteItemId ? list.items.find((i) => i.id === noteItemId) : undefined;
 
   function confirmRemove(item: GroceryItem, displayName: string) {
@@ -94,38 +131,29 @@ export default function ListDetailsScreen() {
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + t.spacing.lg }]}>
       <View style={styles.padded}>
-        {backButton}
-        <Text style={styles.title}>{list.name}</Text>
-
-        <Text style={styles.progressText}>
+        <BackButton />
+        <Txt variant="title">{list.name}</Txt>
+        <Txt variant="small" tone="textMuted" style={{ marginTop: 2, marginBottom: t.spacing.sm }}>
           {total === 0 ? 'No items yet' : `${purchasedCount} of ${total} purchased`}
-        </Text>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${percent}%` }]} />
-        </View>
+        </Txt>
+        <ProgressBar progress={total === 0 ? 0 : purchasedCount / total} />
 
         <View style={styles.addRow}>
-          <View style={styles.addCell}>
+          <View style={styles.cell}>
             <Button title="+ Add product" onPress={() => setShowPicker(true)} />
           </View>
-          <View style={styles.addCell}>
-            <Button
-              title="+ Custom item"
-              variant="soft"
-              onPress={() => setShowCustomDialog(true)}
-            />
+          <View style={styles.cell}>
+            <Button title="+ Custom item" variant="soft" onPress={() => setShowCustomDialog(true)} />
           </View>
         </View>
-
-        <View style={styles.totalsRow}>
+        <View style={{ marginTop: t.spacing.sm }}>
           <Button
             title="Compare store totals"
+            variant="accent"
             disabled={total === 0}
-            onPress={() =>
-              router.push({ pathname: '/list-totals/[id]', params: { id: list.id } })
-            }
+            onPress={() => router.push({ pathname: '/list-totals/[id]', params: { id: list.id } })}
           />
         </View>
       </View>
@@ -133,22 +161,12 @@ export default function ListDetailsScreen() {
       <FlatList
         data={list.items}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xxl }}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={
-          <EmptyState
-            emoji="📝"
-            title="This list is empty"
-            message="Add products from the catalog, or type your own items."
-          />
-        }
+        contentContainerStyle={{ padding: t.spacing.lg, paddingBottom: insets.bottom + t.spacing.xxl }}
+        ItemSeparatorComponent={() => <View style={styles.sep} />}
+        ListEmptyComponent={<EmptyState emoji="📝" title="This list is empty" message="Add products from the catalog, or type your own items." />}
         renderItem={({ item }) => {
           const product = item.productId ? getProduct(item.productId) : undefined;
-          const displayName = product
-            ? product.name
-            : item.productId
-              ? 'Unavailable product'
-              : (item.customName ?? 'Unnamed item');
+          const displayName = product ? product.name : item.productId ? 'Unavailable product' : (item.customName ?? 'Unnamed item');
           const meta = product
             ? `${product.brand} · ${product.size}`
             : item.productId
@@ -156,30 +174,34 @@ export default function ListDetailsScreen() {
               : 'Custom item · no store prices';
 
           return (
-            <Card style={item.purchased && styles.cardDone}>
+            <Card style={item.purchased && styles.done}>
               <View style={styles.itemRow}>
-                <CheckBox
-                  checked={item.purchased}
-                  onPress={() => updateItem(list.id, item.id, { purchased: !item.purchased })}
-                />
+                <CheckBox checked={item.purchased} onPress={() => updateItem(list.id, item.id, { purchased: !item.purchased })} />
                 <View style={styles.itemMain}>
-                  <Text style={[styles.itemName, item.purchased && styles.struck]}>
+                  <Txt variant="bodyBold" tone={item.purchased ? 'textMuted' : 'text'} style={item.purchased && { textDecorationLine: 'line-through' }}>
                     {displayName}
-                  </Text>
-                  <Text style={styles.itemMeta}>{meta}</Text>
-                  {item.note ? <Text style={styles.note}>📝 {item.note}</Text> : null}
+                  </Txt>
+                  <Txt variant="small" tone="textMuted">
+                    {meta}
+                  </Txt>
+                  {item.note ? (
+                    <Txt variant="small" tone="primaryStrong" style={{ marginTop: 4 }}>
+                      📝 {item.note}
+                    </Txt>
+                  ) : null}
                 </View>
-                <QuantityStepper
-                  value={item.quantity}
-                  onChange={(q) => updateItem(list.id, item.id, { quantity: q })}
-                />
+                <QuantityStepper value={item.quantity} onChange={(q) => updateItem(list.id, item.id, { quantity: q })} />
               </View>
-              <View style={styles.itemFooter}>
+              <View style={styles.footer}>
                 <Pressable onPress={() => setNoteItemId(item.id)} hitSlop={8}>
-                  <Text style={styles.noteAction}>{item.note ? 'Edit note' : 'Add note'}</Text>
+                  <Txt variant="smallBold" tone="primaryStrong">
+                    {item.note ? 'Edit note' : 'Add note'}
+                  </Txt>
                 </Pressable>
                 <Pressable onPress={() => confirmRemove(item, displayName)} hitSlop={8}>
-                  <Text style={styles.remove}>Remove</Text>
+                  <Txt variant="smallBold" tone="danger">
+                    Remove
+                  </Txt>
                 </Pressable>
               </View>
             </Card>
@@ -218,67 +240,3 @@ export default function ListDetailsScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  padded: { paddingHorizontal: spacing.lg },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.sm },
-  backText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text },
-  progressText: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.xs },
-  track: {
-    height: 8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.border,
-    marginTop: spacing.sm,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', backgroundColor: colors.primary, borderRadius: radius.pill },
-  addRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
-  addCell: { flex: 1 },
-  totalsRow: { marginTop: spacing.sm },
-  separator: { height: spacing.md },
-  cardDone: { opacity: 0.6 },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  itemMain: { flex: 1 },
-  itemName: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  struck: { textDecorationLine: 'line-through', color: colors.textMuted },
-  itemMeta: { fontSize: fontSize.small, color: colors.textMuted, marginTop: 2 },
-  note: { fontSize: fontSize.small, color: colors.primaryDark, marginTop: spacing.xs },
-  checkbox: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkmark: { color: colors.surface, fontWeight: '800', fontSize: fontSize.small },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  stepButton: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepDisabled: { opacity: 0.4 },
-  stepText: { fontSize: fontSize.heading, fontWeight: '800', color: colors.primaryDark },
-  quantity: {
-    minWidth: 24,
-    textAlign: 'center',
-    fontSize: fontSize.body,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  itemFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
-  },
-  noteAction: { fontSize: fontSize.small, fontWeight: '700', color: colors.primary },
-  remove: { fontSize: fontSize.small, fontWeight: '700', color: colors.danger },
-});

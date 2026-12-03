@@ -22,7 +22,7 @@ import {
 } from './tokens';
 
 // Dark mode stays OFF until every screen uses the theme. The last redesign step flips this.
-export const DARK_MODE_READY = false;
+export const DARK_MODE_READY = true;
 
 export type Scheme = 'light' | 'dark';
 export type Preference = 'system' | 'light' | 'dark';

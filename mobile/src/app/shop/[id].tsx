@@ -1,33 +1,48 @@
-// src/app/shop/[id].tsx
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackButton } from '../../components/ui/back-button';
 import { AmountDialog } from '../../components/ui/amount-dialog';
 import { Card } from '../../components/ui/card';
 import { Chip } from '../../components/ui/chip';
+import { Confetti } from '../../components/ui/confetti';
 import { EmptyState } from '../../components/ui/empty-state';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { PressableScale } from '../../components/ui/pressable-scale';
+import { ProgressBar } from '../../components/ui/progress-bar';
+import { Txt } from '../../components/ui/txt';
 import { useCatalog } from '../../context/catalog-context';
 import { useGrocery, type GroceryItem } from '../../context/grocery-context';
 import { ALL_STORES, summarizeList } from '../../lib/list-totals';
 import { formatPeso, storeNames, type Product, type StoreId } from '../../lib/pricing';
 import { estimateFor, summarizeShopping } from '../../lib/shopping';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
 
 type ProductLookup = (id: string | undefined) => Product | undefined;
 
-function CheckBox({ checked, onPress }: { checked: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={10}
-      style={[styles.checkbox, checked && styles.checkboxChecked]}
-    >
-      {checked && <Text style={styles.checkmark}>✓</Text>}
-    </Pressable>
-  );
-}
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+    summary: { marginTop: t.spacing.lg },
+    row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    divider: { borderTopWidth: 1, borderTopColor: t.colors.border, marginTop: t.spacing.md, paddingTop: t.spacing.md },
+    sep: { height: t.spacing.md },
+    done: { opacity: 0.6 },
+    itemRow: { flexDirection: 'row', gap: t.spacing.md },
+    check: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      borderWidth: 2,
+      borderColor: t.colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    checked: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
+  });
 
 function describe(item: GroceryItem, getProduct: ProductLookup): { name: string; meta: string } {
   const product = item.productId ? getProduct(item.productId) : undefined;
@@ -38,43 +53,49 @@ function describe(item: GroceryItem, getProduct: ProductLookup): { name: string;
 
 export default function ShoppingScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { lists, updateItem } = useGrocery();
   const { getProduct } = useCatalog();
   const [chosenStore, setChosenStore] = useState<StoreId | null>(null);
   const [priceItemId, setPriceItemId] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  const wasDone = useRef<boolean | null>(null);
 
   const list = lists.find((l) => l.id === id);
+  const allBought = !!list && list.items.length > 0 && list.items.every((i) => i.purchased);
 
-  const backButton = (
-    <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-      <Text style={styles.backText}>‹ Back</Text>
-    </Pressable>
-  );
+  // A little party the moment the last item is ticked (not when you just open a finished list).
+  useEffect(() => {
+    if (wasDone.current === null) {
+      wasDone.current = allBought;
+      return;
+    }
+    if (allBought && !wasDone.current) {
+      setCelebrate(true);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    }
+    if (!allBought) setCelebrate(false);
+    wasDone.current = allBought;
+  }, [allBought]);
+
+  const top = insets.top + t.spacing.lg;
 
   if (!list) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.padded}>{backButton}</View>
-        <EmptyState
-          emoji="🤷"
-          title="List not found"
-          message="This list may have been deleted. Go back and choose another one."
-        />
+      <View style={[styles.screen, { paddingTop: top, paddingHorizontal: t.spacing.lg }]}>
+        <BackButton />
+        <EmptyState emoji="🤷" title="List not found" message="This list may have been deleted. Go back and choose another one." />
       </View>
     );
   }
 
   if (list.items.length === 0) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.padded}>{backButton}</View>
-        <EmptyState
-          emoji="🛒"
-          title="Nothing to shop for"
-          message="Add some items to this list first, then come back to start shopping."
-        />
+      <View style={[styles.screen, { paddingTop: top, paddingHorizontal: t.spacing.lg }]}>
+        <BackButton />
+        <EmptyState emoji="🛒" title="Nothing to shop for" message="Add some items to this list first, then come back to start shopping." />
       </View>
     );
   }
@@ -87,154 +108,158 @@ export default function ShoppingScreen() {
   const sorted = [...list.items].sort((a, b) => Number(a.purchased) - Number(b.purchased));
   const priceItem = priceItemId ? list.items.find((i) => i.id === priceItemId) : undefined;
   const priceItemInfo = priceItem ? describe(priceItem, getProduct) : undefined;
-
-  const percent = Math.round((summary.purchasedCount / summary.totalCount) * 100);
   const allDone = summary.remainingCount === 0;
 
   const header = (
     <View>
-      {backButton}
-      <Text style={styles.title}>Shopping</Text>
-      <Text style={styles.subtitle}>{list.name}</Text>
+      <BackButton />
+      <Txt variant="title">Shopping</Txt>
+      <Txt tone="textMuted">{list.name}</Txt>
 
-      <Text style={styles.progressText}>
-        {allDone
-          ? 'All items purchased 🎉'
-          : `${summary.purchasedCount} of ${summary.totalCount} purchased · ${summary.remainingCount} to go`}
-      </Text>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${percent}%` }]} />
-      </View>
+      <Txt variant="smallBold" tone="textMuted" style={{ marginTop: t.spacing.md, marginBottom: t.spacing.sm }}>
+        {allDone ? 'All items purchased 🎉' : `${summary.purchasedCount} of ${summary.totalCount} purchased · ${summary.remainingCount} to go`}
+      </Txt>
+      <ProgressBar progress={summary.purchasedCount / summary.totalCount} />
 
-      <Text style={styles.sectionLabel}>Estimate prices from</Text>
-      <View style={styles.chipRow}>
+      <Txt variant="small" tone="textMuted" style={{ marginTop: t.spacing.lg, marginBottom: t.spacing.sm }}>
+        Estimate prices from
+      </Txt>
+      <View style={styles.chips}>
         {ALL_STORES.map((s) => (
-          <Chip
-            key={s}
-            label={storeNames[s]}
-            selected={store === s}
-            onPress={() => setChosenStore(s)}
-          />
+          <Chip key={s} label={storeNames[s]} selected={store === s} onPress={() => setChosenStore(s)} />
         ))}
       </View>
 
-      <Card style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>{allDone ? 'Trip summary' : 'Spending so far'}</Text>
+      <Card style={styles.summary}>
+        <Txt variant="heading" style={{ marginBottom: t.spacing.sm }}>
+          {allDone ? '🧾 Trip summary' : 'Spending so far'}
+        </Txt>
 
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Still to buy (estimate)</Text>
-          <Text style={styles.summaryValue}>
-            {store ? formatPeso(summary.remainingEstimate) : '—'}
-          </Text>
+        <View style={styles.row}>
+          <Txt>Still to buy (estimate)</Txt>
+          <Txt variant="price">{store ? formatPeso(summary.remainingEstimate) : '—'}</Txt>
         </View>
         {store && summary.remainingUnpriced > 0 && (
-          <Text style={styles.summaryNote}>
-            {summary.remainingUnpriced} remaining{' '}
-            {summary.remainingUnpriced === 1 ? 'item has' : 'items have'} no {storeNames[store]}{' '}
-            price and {summary.remainingUnpriced === 1 ? 'is' : 'are'} not included.
-          </Text>
+          <Txt variant="small" tone="textMuted">
+            {summary.remainingUnpriced} remaining {summary.remainingUnpriced === 1 ? 'item has' : 'items have'} no {storeNames[store]} price
+            and {summary.remainingUnpriced === 1 ? 'is' : 'are'} not included.
+          </Txt>
         )}
         {!store && (
-          <Text style={styles.summaryNote}>Choose a store above to see estimates.</Text>
+          <Txt variant="small" tone="textMuted">
+            Choose a store above to see estimates.
+          </Txt>
         )}
 
-        <View style={[styles.summaryRow, styles.summaryDivider]}>
-          <Text style={styles.summaryLabel}>Spent so far</Text>
-          <Text style={styles.summaryValue}>{formatPeso(summary.spent)}</Text>
+        <View style={[styles.row, styles.divider]}>
+          <Txt>Spent so far</Txt>
+          <Txt variant="price">{formatPeso(summary.spent)}</Txt>
         </View>
         {summary.purchasedCount > summary.spentCount && (
-          <Text style={styles.summaryNote}>
+          <Txt variant="small" tone="textMuted">
             {summary.purchasedCount - summary.spentCount} purchased{' '}
-            {summary.purchasedCount - summary.spentCount === 1 ? 'item has' : 'items have'} no
-            price entered yet, so this total may be too low.
-          </Text>
+            {summary.purchasedCount - summary.spentCount === 1 ? 'item has' : 'items have'} no price entered yet, so this total may be too
+            low.
+          </Txt>
         )}
 
         {summary.comparedCount > 0 && summary.difference !== null && (
-          <View style={styles.summaryDivider}>
-            <Text style={styles.summaryLabel}>
-              Estimate vs. actual ({summary.comparedCount}{' '}
-              {summary.comparedCount === 1 ? 'item' : 'items'})
-            </Text>
-            <Text style={styles.summaryNote}>
-              Estimated {formatPeso(summary.comparedEstimate)} · Actual{' '}
-              {formatPeso(summary.comparedActual)}
-            </Text>
-            <Text
-              style={[
-                styles.difference,
-                summary.difference > 0 && styles.over,
-                summary.difference < 0 && styles.under,
-              ]}
-            >
+          <View style={styles.divider}>
+            <Txt>
+              Estimate vs. actual ({summary.comparedCount} {summary.comparedCount === 1 ? 'item' : 'items'})
+            </Txt>
+            <Txt variant="small" tone="textMuted">
+              Estimated {formatPeso(summary.comparedEstimate)} · Actual {formatPeso(summary.comparedActual)}
+            </Txt>
+            <Txt variant="bodyBold" tone={summary.difference > 0 ? 'danger' : summary.difference < 0 ? 'primaryStrong' : 'text'} style={{ marginTop: 4 }}>
               {summary.difference > 0
                 ? `${formatPeso(summary.difference)} over the estimate`
                 : summary.difference < 0
-                  ? `${formatPeso(Math.abs(summary.difference))} under the estimate`
-                  : 'Right on the estimate'}
-            </Text>
+                  ? `${formatPeso(Math.abs(summary.difference))} under the estimate 🎯`
+                  : 'Right on the estimate 🎯'}
+            </Txt>
           </View>
         )}
       </Card>
 
-      <Text style={styles.disclaimer}>
+      <Txt variant="small" tone="textMuted" style={{ marginTop: t.spacing.md, textAlign: 'center' }}>
         Estimates use recorded prices, which may be outdated or differ in store.
-      </Text>
-      <Text style={styles.checklistHeading}>Checklist</Text>
+      </Txt>
+      <Txt variant="heading" style={{ marginTop: t.spacing.xl, marginBottom: t.spacing.sm }}>
+        Checklist
+      </Txt>
     </View>
   );
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+    <View style={[styles.screen, { paddingTop: top }]}>
       <FlatList
         data={sorted}
         keyExtractor={(i) => i.id}
         ListHeaderComponent={header}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
-          paddingBottom: insets.bottom + spacing.xxl,
-        }}
+        ItemSeparatorComponent={() => <View style={styles.sep} />}
+        contentContainerStyle={{ paddingHorizontal: t.spacing.lg, paddingBottom: insets.bottom + t.spacing.xxl }}
         renderItem={({ item }) => {
           const { name, meta } = describe(item, getProduct);
           const estimate = estimateFor(item, store, getProduct);
 
           let estimateText = '';
           if (store && item.productId) {
-            estimateText =
-              estimate.amount !== null
-                ? `Estimate ${formatPeso(estimate.amount)} at ${storeNames[store]}`
-                : `No ${storeNames[store]} price recorded`;
+            estimateText = estimate.amount !== null ? `Estimate ${formatPeso(estimate.amount)} at ${storeNames[store]}` : `No ${storeNames[store]} price recorded`;
           } else if (!item.productId) {
             estimateText = 'No estimate for custom items';
           }
 
           return (
-            <Card style={item.purchased && styles.cardDone}>
+            <Card style={item.purchased && styles.done}>
               <View style={styles.itemRow}>
-                <CheckBox
-                  checked={item.purchased}
+                <PressableScale
                   onPress={() => updateItem(list.id, item.id, { purchased: !item.purchased })}
-                />
-                <View style={styles.itemMain}>
-                  <Text style={[styles.itemName, item.purchased && styles.struck]}>
+                  haptic
+                  hitSlop={10}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: item.purchased }}
+                  style={[styles.check, item.purchased && styles.checked]}
+                >
+                  {item.purchased && (
+                    <Txt variant="smallBold" style={{ color: t.colors.onPrimary }}>
+                      ✓
+                    </Txt>
+                  )}
+                </PressableScale>
+                <View style={{ flex: 1 }}>
+                  <Txt variant="bodyBold" tone={item.purchased ? 'textMuted' : 'text'} style={item.purchased && { textDecorationLine: 'line-through' }}>
                     {name} × {item.quantity}
-                  </Text>
-                  <Text style={styles.itemMeta}>{meta}</Text>
-                  {item.note ? <Text style={styles.note}>📝 {item.note}</Text> : null}
-                  {estimateText ? <Text style={styles.estimate}>{estimateText}</Text> : null}
+                  </Txt>
+                  <Txt variant="small" tone="textMuted">
+                    {meta}
+                  </Txt>
+                  {item.note ? (
+                    <Txt variant="small" tone="primaryStrong" style={{ marginTop: 4 }}>
+                      📝 {item.note}
+                    </Txt>
+                  ) : null}
+                  {estimateText ? (
+                    <Txt variant="small" style={{ marginTop: 4 }}>
+                      {estimateText}
+                    </Txt>
+                  ) : null}
                   {estimate.status === 'outdated' && estimate.amount !== null && (
-                    <Text style={styles.outdated}>That price is outdated</Text>
+                    <Txt variant="smallBold" tone="outdated">
+                      That price is outdated
+                    </Txt>
                   )}
                   {item.purchased && item.actualPrice !== null && (
-                    <Text style={styles.paid}>Paid {formatPeso(item.actualPrice)}</Text>
+                    <Txt variant="smallBold" tone="primaryStrong" style={{ marginTop: 4 }}>
+                      Paid {formatPeso(item.actualPrice)}
+                    </Txt>
                   )}
                 </View>
               </View>
-              <Pressable onPress={() => setPriceItemId(item.id)} hitSlop={8}>
-                <Text style={styles.priceAction}>
+              <Pressable onPress={() => setPriceItemId(item.id)} hitSlop={8} style={{ alignSelf: 'flex-end', marginTop: t.spacing.md }}>
+                <Txt variant="smallBold" tone="primaryStrong">
                   {item.actualPrice !== null ? 'Edit price paid' : 'Enter price paid'}
-                </Text>
+                </Txt>
               </Pressable>
             </Card>
           );
@@ -244,117 +269,19 @@ export default function ShoppingScreen() {
       <AmountDialog
         visible={priceItemId !== null}
         title="Price paid"
-        hint={
-          priceItem && priceItemInfo
-            ? `Total you paid for ${priceItemInfo.name} × ${priceItem.quantity}`
-            : undefined
-        }
+        hint={priceItem && priceItemInfo ? `Total you paid for ${priceItemInfo.name} × ${priceItem.quantity}` : undefined}
         initialValue={priceItem?.actualPrice != null ? String(priceItem.actualPrice) : ''}
         onCancel={() => setPriceItemId(null)}
         onConfirm={(value) => {
           if (priceItemId) {
-            if (value === null) {
-              updateItem(list.id, priceItemId, { actualPrice: null });
-            } else {
-              // Paying for an item also means it has been bought.
-              updateItem(list.id, priceItemId, { actualPrice: value, purchased: true });
-            }
+            if (value === null) updateItem(list.id, priceItemId, { actualPrice: null });
+            else updateItem(list.id, priceItemId, { actualPrice: value, purchased: true }); // paying means it was bought
           }
           setPriceItemId(null);
         }}
       />
+
+      <Confetti active={celebrate} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  padded: { paddingHorizontal: spacing.lg },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.sm },
-  backText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
-  progressText: {
-    fontSize: fontSize.small,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginTop: spacing.md,
-  },
-  track: {
-    height: 8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.border,
-    marginTop: spacing.sm,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', backgroundColor: colors.primary, borderRadius: radius.pill },
-  sectionLabel: {
-    fontSize: fontSize.small,
-    color: colors.textMuted,
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  summaryCard: { marginTop: spacing.lg },
-  summaryTitle: {
-    fontSize: fontSize.heading,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  summaryDivider: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-  },
-  summaryLabel: { fontSize: fontSize.body, color: colors.text },
-  summaryValue: { fontSize: fontSize.price, fontWeight: '800', color: colors.text },
-  summaryNote: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.xs },
-  difference: { fontSize: fontSize.body, fontWeight: '800', marginTop: spacing.xs, color: colors.text },
-  over: { color: colors.danger },
-  under: { color: colors.primaryDark },
-  disclaimer: {
-    fontSize: fontSize.small,
-    color: colors.textMuted,
-    marginTop: spacing.md,
-    textAlign: 'center',
-  },
-  checklistHeading: {
-    fontSize: fontSize.heading,
-    fontWeight: '700',
-    color: colors.text,
-    marginTop: spacing.xl,
-    marginBottom: spacing.sm,
-  },
-  separator: { height: spacing.md },
-  cardDone: { opacity: 0.6 },
-  itemRow: { flexDirection: 'row', gap: spacing.md },
-  itemMain: { flex: 1 },
-  itemName: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  struck: { textDecorationLine: 'line-through', color: colors.textMuted },
-  itemMeta: { fontSize: fontSize.small, color: colors.textMuted, marginTop: 2 },
-  note: { fontSize: fontSize.small, color: colors.primaryDark, marginTop: spacing.xs },
-  estimate: { fontSize: fontSize.small, color: colors.text, marginTop: spacing.xs },
-  outdated: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
-  paid: { fontSize: fontSize.small, fontWeight: '700', color: colors.primaryDark, marginTop: spacing.xs },
-  priceAction: {
-    marginTop: spacing.md,
-    fontSize: fontSize.small,
-    fontWeight: '700',
-    color: colors.primary,
-    alignSelf: 'flex-end',
-  },
-  checkbox: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkmark: { color: colors.surface, fontWeight: '800', fontSize: fontSize.small },
-});

@@ -1,29 +1,54 @@
-// src/app/product/[id].tsx
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListPickerDialog } from '../../components/list-picker-dialog';
 import { ProductImage } from '../../components/product-image';
+import { BackButton } from '../../components/ui/back-button';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
+import { CountUp } from '../../components/ui/count-up';
 import { EmptyState } from '../../components/ui/empty-state';
+import { FadeIn } from '../../components/ui/fade-in';
+import { Notice } from '../../components/ui/notice';
+import { PriceTag } from '../../components/ui/price-tag';
 import { StatusBadge } from '../../components/ui/status-badge';
-import { colors, fontSize, radius, spacing, storeColors } from '../../constants/design';
+import { Txt } from '../../components/ui/txt';
 import { useCatalog } from '../../context/catalog-context';
 import { useGrocery } from '../../context/grocery-context';
-import {
-  differencesFromCheapest,
-  findCheapest,
-  formatPeso,
-  priceGap,
-  storeNames,
-} from '../../lib/pricing';
+import { differencesFromCheapest, findCheapest, formatPeso, priceGap, storeNames } from '../../lib/pricing';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
+import { storeColors } from '../../theme/tokens';
+
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    top: {
+      backgroundColor: t.colors.primarySoft,
+      borderBottomLeftRadius: 36,
+      borderBottomRightRadius: 36,
+      paddingHorizontal: t.spacing.lg,
+      paddingBottom: t.spacing.xl,
+    },
+    hero: { height: 220, borderRadius: t.radius.lg, backgroundColor: t.colors.surface },
+    body: { paddingHorizontal: t.spacing.lg, marginTop: t.spacing.lg },
+    summary: { marginTop: t.spacing.lg, alignItems: 'center', gap: 2 },
+    heading: { marginTop: t.spacing.xl, marginBottom: t.spacing.sm },
+    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: t.spacing.md, paddingHorizontal: t.spacing.sm },
+    divider: { borderTopWidth: 1, borderTopColor: t.colors.border },
+    rowCheapest: { backgroundColor: t.colors.primarySoft, borderRadius: t.radius.md },
+    dot: { width: 12, height: 12, borderRadius: 6, marginRight: t.spacing.sm },
+    rowMain: { flex: 1, gap: 2 },
+    diffRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: t.spacing.md },
+    actions: { marginTop: t.spacing.lg, gap: t.spacing.sm },
+  });
 
 export default function ProductDetailsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { categories, getProduct } = useCatalog();
   const product = getProduct(id);
@@ -31,21 +56,11 @@ export default function ProductDetailsScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [addedTo, setAddedTo] = useState<string | null>(null);
 
-  const backButton = (
-    <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-      <Text style={styles.backText}>‹ Back</Text>
-    </Pressable>
-  );
-
   if (!product) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
-        <View style={styles.padded}>{backButton}</View>
-        <EmptyState
-          emoji="🤷"
-          title="Product not found"
-          message="This product may have been removed. Go back and try another one."
-        />
+      <View style={[styles.screen, { paddingTop: insets.top + 16, paddingHorizontal: 16 }]}>
+        <BackButton />
+        <EmptyState emoji="🤷" title="Product not found" message="This product may have been removed. Go back and try another one." />
       </View>
     );
   }
@@ -57,230 +72,148 @@ export default function ProductDetailsScreen() {
   const missingCount = product.prices.filter((p) => p.amount === null).length;
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={{
-        paddingTop: insets.top + spacing.lg,
-        paddingBottom: insets.bottom + spacing.xxl,
-        paddingHorizontal: spacing.lg,
-      }}
-    >
-      {backButton}
-
-      <View style={styles.heroWrap}>
+    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: insets.bottom + t.spacing.xxl }}>
+      <View style={[styles.top, { paddingTop: insets.top + t.spacing.lg }]}>
+        <BackButton />
         <ProductImage
           url={product.imageUrl}
           emoji={category?.emoji ?? '🛍️'}
           label={`Photo of ${product.name}`}
           style={styles.hero}
-          emojiSize={64}
+          emojiSize={72}
           fit="contain"
         />
-        {!product.imageUrl && <Text style={styles.heroNote}>Product photo coming soon</Text>}
-      </View>
-
-      <Text style={styles.name}>{product.name}</Text>
-      <Text style={styles.meta}>
-        {product.brand} · {product.size} · {category?.name ?? 'Other'}
-      </Text>
-
-      <View style={styles.sampleNote}>
-        <Text style={styles.sampleNoteText}>
-          SAMPLE DATA: invented values for testing, not real store prices.
-        </Text>
-      </View>
-
-      <Card style={styles.summary}>
-        {cheapest ? (
-          <>
-            <Text style={styles.summaryLabel}>Lowest recorded price</Text>
-            <Text style={styles.summaryPrice}>{formatPeso(cheapest.amount)}</Text>
-            <Text style={styles.summaryStore}>at {storeNames[cheapest.store]}</Text>
-            {gap !== null && gap > 0 && (
-              <Text style={styles.summarySave}>
-                You can save up to {formatPeso(gap)} compared with the priciest store
-              </Text>
-            )}
-          </>
-        ) : (
-          <Text style={styles.summaryStore}>No prices recorded for this product yet.</Text>
+        {!product.imageUrl && (
+          <Txt variant="small" tone="textMuted" style={{ textAlign: 'center', marginTop: t.spacing.sm }}>
+            Product photo coming soon
+          </Txt>
         )}
-      </Card>
+      </View>
 
-      {cheapest?.status === 'outdated' && (
-        <View style={styles.warning}>
-          <Text style={styles.warningText}>
+      <View style={styles.body}>
+        <FadeIn>
+          <Txt variant="title">{product.name}</Txt>
+          <Txt tone="textMuted">
+            {product.brand} · {product.size} · {category?.name ?? 'Other'}
+          </Txt>
+          <Notice kind="warn" style={{ marginTop: t.spacing.md }}>
+            SAMPLE DATA: invented values for testing, not real store prices.
+          </Notice>
+        </FadeIn>
+
+        <Card style={styles.summary}>
+          {cheapest ? (
+            <>
+              <Txt variant="small" tone="textMuted">
+                Lowest recorded price
+              </Txt>
+              <CountUp value={cheapest.amount} variant="priceBig" tone="deal" />
+              <Txt variant="bodyBold">at {storeNames[cheapest.store]}</Txt>
+              {gap !== null && gap > 0 && (
+                <Txt variant="smallBold" tone="primaryStrong" style={{ textAlign: 'center', marginTop: 4 }}>
+                  💰 You can save up to {formatPeso(gap)} compared with the priciest store
+                </Txt>
+              )}
+            </>
+          ) : (
+            <Txt tone="textMuted">No prices recorded for this product yet.</Txt>
+          )}
+        </Card>
+
+        {cheapest?.status === 'outdated' && (
+          <Notice kind="warn" style={{ marginTop: t.spacing.md }}>
             The lowest price is outdated. It may have changed, so please check in store.
-          </Text>
+          </Notice>
+        )}
+
+        <Txt variant="heading" style={styles.heading}>
+          Prices by store
+        </Txt>
+        <Card>
+          {product.prices.map((p, index) => {
+            const isCheapest = cheapest?.store === p.store;
+            return (
+              <View key={p.store} style={[styles.row, index > 0 && styles.divider, isCheapest && styles.rowCheapest]}>
+                <View style={[styles.dot, { backgroundColor: storeColors[p.store] }]} />
+                <View style={styles.rowMain}>
+                  <Txt variant="bodyBold">
+                    {storeNames[p.store]}
+                    {isCheapest ? '  · Cheapest' : ''}
+                  </Txt>
+                  <StatusBadge status={p.status} />
+                  <Txt variant="small" tone="textMuted">
+                    {p.updatedLabel}
+                  </Txt>
+                </View>
+                <PriceTag
+                  amount={p.amount}
+                  tone={isCheapest ? 'deal' : 'muted'}
+                  holeColor={isCheapest ? t.colors.primarySoft : t.colors.surface}
+                />
+              </View>
+            );
+          })}
+        </Card>
+
+        {missingCount > 0 && (
+          <Txt variant="small" tone="textMuted" style={{ marginTop: t.spacing.sm }}>
+            {missingCount} {missingCount === 1 ? 'store has' : 'stores have'} no recorded price for this size, so{' '}
+            {missingCount === 1 ? 'it was' : 'they were'} left out of the comparison.
+          </Txt>
+        )}
+
+        {cheapest && differences.length > 0 && (
+          <>
+            <Txt variant="heading" style={styles.heading}>
+              Price differences
+            </Txt>
+            <Card>
+              {differences.map((d, index) => (
+                <View key={d.store} style={[styles.diffRow, index > 0 && styles.divider]}>
+                  <Txt>
+                    {storeNames[cheapest.store]} vs. {storeNames[d.store]}
+                  </Txt>
+                  <Txt variant="bodyBold" tone={d.difference === 0 ? 'textMuted' : 'danger'}>
+                    {d.difference === 0 ? 'Same price' : `${formatPeso(d.difference)} more`}
+                  </Txt>
+                </View>
+              ))}
+            </Card>
+          </>
+        )}
+
+        <Txt variant="small" tone="textMuted" style={{ marginTop: t.spacing.xl, textAlign: 'center' }}>
+          Prices are recorded by administrators and users. They are not live store prices and may differ from what you
+          see in store.
+        </Txt>
+
+        <View style={styles.actions}>
+          <Button
+            title={addedTo ? `Added to ${addedTo} ✓` : '+ Add to list'}
+            variant={addedTo ? 'soft' : 'primary'}
+            onPress={() => setPickerOpen(true)}
+          />
+          <Button
+            title="🏷️ Saw a different price? Submit it"
+            variant="soft"
+            onPress={() => router.push({ pathname: '/submit-price/[id]', params: { id: product.id } })}
+          />
+          <ListPickerDialog
+            visible={pickerOpen}
+            lists={lists}
+            onCancel={() => setPickerOpen(false)}
+            onPick={(l) => {
+              addItem(l.id, { productId: product.id });
+              setAddedTo(l.name);
+              setPickerOpen(false);
+            }}
+            onGoToLists={() => {
+              setPickerOpen(false);
+              router.navigate('/lists');
+            }}
+          />
         </View>
-      )}
-
-      <Text style={styles.heading}>Prices by store</Text>
-      <Card>
-        {product.prices.map((p, index) => {
-          const isCheapest = cheapest?.store === p.store;
-          return (
-            <View
-              key={p.store}
-              style={[
-                styles.row,
-                index > 0 && styles.rowDivider,
-                isCheapest && styles.rowCheapest,
-              ]}
-            >
-              <View style={[styles.dot, { backgroundColor: storeColors[p.store] }]} />
-              <View style={styles.rowMain}>
-                <Text style={styles.storeName}>
-                  {storeNames[p.store]}
-                  {isCheapest ? '  · Cheapest' : ''}
-                </Text>
-                <StatusBadge status={p.status} />
-                <Text style={styles.updated}>{p.updatedLabel}</Text>
-              </View>
-              <Text style={[styles.price, p.amount === null && styles.noPrice]}>
-                {p.amount === null ? '—' : formatPeso(p.amount)}
-              </Text>
-            </View>
-          );
-        })}
-      </Card>
-
-      {missingCount > 0 && (
-        <Text style={styles.footnote}>
-          {missingCount} {missingCount === 1 ? 'store has' : 'stores have'} no recorded price for
-          this size, so {missingCount === 1 ? 'it was' : 'they were'} left out of the comparison.
-        </Text>
-      )}
-
-      {cheapest && differences.length > 0 && (
-        <>
-          <Text style={styles.heading}>Price differences</Text>
-          <Card>
-            {differences.map((d, index) => (
-              <View key={d.store} style={[styles.diffRow, index > 0 && styles.rowDivider]}>
-                <Text style={styles.diffText}>
-                  {storeNames[cheapest.store]} vs. {storeNames[d.store]}
-                </Text>
-                <Text style={[styles.diffValue, d.difference === 0 && styles.noPrice]}>
-                  {d.difference === 0 ? 'Same price' : `${formatPeso(d.difference)} more`}
-                </Text>
-              </View>
-            ))}
-          </Card>
-        </>
-      )}
-
-      <Text style={styles.disclaimer}>
-        Prices are recorded by administrators and users. They are not live store prices and may
-        differ from what you see in store.
-      </Text>
-
-      <View style={styles.actions}>
-        <Button
-          title={addedTo ? `Added to ${addedTo} ✓` : '+ Add to list'}
-          variant={addedTo ? 'soft' : 'primary'}
-          onPress={() => setPickerOpen(true)}
-        />
-        <Button
-          title="🏷️ Saw a different price? Submit it"
-          variant="soft"
-          onPress={() => router.push({ pathname: '/submit-price/[id]', params: { id: product.id } })}
-        />
-        <ListPickerDialog
-          visible={pickerOpen}
-          lists={lists}
-          onCancel={() => setPickerOpen(false)}
-          onPick={(l) => {
-            addItem(l.id, { productId: product.id });
-            setAddedTo(l.name);
-            setPickerOpen(false);
-          }}
-          onGoToLists={() => {
-            setPickerOpen(false);
-            router.navigate('/lists');
-          }}
-        />
       </View>
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  padded: { paddingHorizontal: spacing.lg },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.md },
-  backText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
-  heroWrap: { marginBottom: spacing.lg },
-  hero: { height: 200, borderRadius: radius.lg },
-  heroNote: {
-    fontSize: fontSize.small,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
-  name: { fontSize: fontSize.title, fontWeight: '800', color: colors.text },
-  meta: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
-  sampleNote: {
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.md,
-  },
-  sampleNoteText: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
-  summary: { marginTop: spacing.lg, alignItems: 'center' },
-  summaryLabel: { fontSize: fontSize.small, color: colors.textMuted },
-  summaryPrice: { fontSize: 36, fontWeight: '800', color: colors.primary, marginTop: spacing.xs },
-  summaryStore: { fontSize: fontSize.body, color: colors.text },
-  summarySave: {
-    fontSize: fontSize.small,
-    fontWeight: '600',
-    color: colors.primaryDark,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-  },
-  warning: {
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.md,
-    marginTop: spacing.md,
-  },
-  warningText: { fontSize: fontSize.small, fontWeight: '600', color: colors.outdated },
-  heading: {
-    fontSize: fontSize.heading,
-    fontWeight: '700',
-    color: colors.text,
-    marginTop: spacing.xl,
-    marginBottom: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
-  rowCheapest: { backgroundColor: colors.primaryLight },
-  dot: { width: 12, height: 12, borderRadius: radius.pill, marginRight: spacing.sm },
-  rowMain: { flex: 1, gap: spacing.xs },
-  storeName: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  updated: { fontSize: fontSize.small, color: colors.textMuted },
-  price: { fontSize: fontSize.price, fontWeight: '800', color: colors.text },
-  noPrice: { color: colors.textMuted },
-  footnote: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.sm },
-  diffRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-  },
-  diffText: { fontSize: fontSize.body, color: colors.text },
-  diffValue: { fontSize: fontSize.body, fontWeight: '700', color: colors.danger },
-  disclaimer: {
-    fontSize: fontSize.small,
-    color: colors.textMuted,
-    marginTop: spacing.xl,
-    textAlign: 'center',
-  },
-  actions: { marginTop: spacing.lg, gap: spacing.sm },
-});

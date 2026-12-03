@@ -1,32 +1,40 @@
-// src/app/(tabs)/compare.tsx
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '../../components/filter-sheet';
 import { ProductCard } from '../../components/product-card';
 import { Chip } from '../../components/ui/chip';
 import { EmptyState } from '../../components/ui/empty-state';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { SearchBox } from '../../components/ui/search-box';
+import { Txt } from '../../components/ui/txt';
 import { useCatalog } from '../../context/catalog-context';
-import {
-  browseProducts,
-  countActive,
-  DEFAULT_FILTERS,
-  DEFAULT_SORT,
-  type BrowseFilters,
-  type SortKey,
-} from '../../lib/browse';
+import { browseProducts, countActive, DEFAULT_FILTERS, DEFAULT_SORT, type BrowseFilters, type SortKey } from '../../lib/browse';
+import { useThemedStyles, type Theme } from '../../theme/theme';
 
 type CategoryOption = { id: string; name: string; emoji: string };
 
-function Separator() {
-  return <View style={styles.separator} />;
-}
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    header: { paddingHorizontal: t.spacing.lg },
+    chipRow: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.md, gap: t.spacing.sm },
+    summary: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: t.spacing.lg,
+      marginBottom: t.spacing.sm,
+      gap: t.spacing.sm,
+    },
+    list: { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.xxl },
+    sep: { height: t.spacing.md },
+  });
 
 export default function CompareScreen() {
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
   const { categories, products, refreshing, refresh } = useCatalog();
   const params = useLocalSearchParams<{ category?: string; t?: string }>();
 
@@ -43,7 +51,6 @@ export default function CompareScreen() {
   );
 
   // Arriving from a Home category chip: select that category and clear the search box.
-  // (`t` changes on every tap, so tapping the same chip again still works.)
   useEffect(() => {
     if (params.category && categoryOptions.some((c) => c.id === params.category)) {
       setCategoryId(params.category);
@@ -54,9 +61,7 @@ export default function CompareScreen() {
   // Keep the selected category chip visible.
   useEffect(() => {
     const index = categoryOptions.findIndex((c) => c.id === categoryId);
-    if (index >= 0) {
-      chipList.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
-    }
+    if (index >= 0) chipList.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
   }, [categoryId, categoryOptions]);
 
   const results = useMemo(
@@ -80,58 +85,34 @@ export default function CompareScreen() {
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Compare</Text>
-
-        <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>🔍</Text>
-          <TextInput
-            style={styles.input}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search products, brands, sizes…"
-            placeholderTextColor={colors.textMuted}
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          {query.length > 0 && (
-            <Pressable onPress={() => setQuery('')} hitSlop={12}>
-              <Text style={styles.clear}>✕</Text>
-            </Pressable>
-          )}
-        </View>
+        <Txt variant="title" tone="primaryStrong">
+          Compare
+        </Txt>
+        <SearchBox value={query} onChangeText={setQuery} placeholder="Search products, brands, sizes…" />
       </View>
 
-      <View>
-        <FlatList
-          ref={chipList}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          data={categoryOptions}
-          keyExtractor={(c) => c.id}
-          contentContainerStyle={styles.chipRow}
-          onScrollToIndexFailed={(info) => {
-            chipList.current?.scrollToOffset({
-              offset: info.averageItemLength * info.index,
-              animated: true,
-            });
-          }}
-          renderItem={({ item }) => (
-            <Chip
-              label={item.name}
-              emoji={item.emoji}
-              selected={categoryId === item.id}
-              onPress={() => setCategoryId(item.id)}
-            />
-          )}
-        />
-      </View>
+      <FlatList
+        ref={chipList}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        data={categoryOptions}
+        keyExtractor={(c) => c.id}
+        contentContainerStyle={styles.chipRow}
+        style={{ flexGrow: 0 }}
+        onScrollToIndexFailed={(info) =>
+          chipList.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true })
+        }
+        renderItem={({ item }) => (
+          <Chip label={item.name} emoji={item.emoji} selected={categoryId === item.id} onPress={() => setCategoryId(item.id)} />
+        )}
+      />
 
-      <View style={styles.summaryRow}>
-        <Text style={styles.count}>
+      <View style={styles.summary}>
+        <Txt variant="small" tone="textMuted" style={{ flex: 1 }}>
           {results.length} {results.length === 1 ? 'product' : 'products'} · sample data
-        </Text>
+        </Txt>
         <Chip
           label={activeCount > 0 ? `Sort & filter · ${activeCount}` : 'Sort & filter'}
           emoji="⚙️"
@@ -144,12 +125,12 @@ export default function CompareScreen() {
         data={results}
         keyExtractor={(p) => p.id}
         renderItem={({ item }) => <ProductCard product={item} />}
-        ItemSeparatorComponent={Separator}
+        ItemSeparatorComponent={() => <View style={styles.sep} />}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshing={refreshing}
         onRefresh={onRefresh}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={styles.list}
         ListEmptyComponent={
           narrowed ? (
             <EmptyState
@@ -160,11 +141,7 @@ export default function CompareScreen() {
               onAction={clearAll}
             />
           ) : (
-            <EmptyState
-              emoji="🏷️"
-              title="No products yet"
-              message="Products will appear here once they are added."
-            />
+            <EmptyState emoji="🏷️" title="No products yet" message="Products will appear here once they are added." />
           )
         }
       />
@@ -183,34 +160,3 @@ export default function CompareScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  header: { paddingHorizontal: spacing.lg },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.primary },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.md,
-  },
-  searchIcon: { fontSize: fontSize.body, marginRight: spacing.sm },
-  input: { flex: 1, fontSize: fontSize.body, color: colors.text, paddingVertical: spacing.md },
-  clear: { fontSize: fontSize.body, color: colors.textMuted, paddingLeft: spacing.sm },
-  chipRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
-    gap: spacing.sm,
-  },
-  count: { flex: 1, fontSize: fontSize.small, color: colors.textMuted },
-  listContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  separator: { height: spacing.md },
-});

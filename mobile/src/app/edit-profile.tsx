@@ -1,11 +1,9 @@
-// src/app/edit-profile.tsx
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { AuthLayout } from '../components/auth-layout';
 import { Button } from '../components/ui/button';
 import { TextField } from '../components/ui/text-field';
-import { colors, fontSize, spacing } from '../constants/design';
+import { Txt } from '../components/ui/txt';
 import { useAuth } from '../context/auth-context';
 import { validateName } from '../lib/validation';
 
@@ -36,8 +34,8 @@ export default function EditProfileScreen() {
       <TextField
         label="Name"
         value={name}
-        onChangeText={(t) => {
-          setName(t);
+        onChangeText={(text) => {
+          setName(text);
           setSaved(false);
         }}
         error={error}
@@ -46,24 +44,16 @@ export default function EditProfileScreen() {
         returnKeyType="done"
         onSubmitEditing={submit}
       />
-
       <TextField label="Email" value={user?.email ?? ''} editable={false} />
-      <Text style={styles.hint}>
+      <Txt variant="small" tone="textMuted" style={{ marginTop: -8, marginBottom: 16 }}>
         Your email is your sign-in address, so it can't be changed here.
-      </Text>
-
-      {saved && <Text style={styles.saved}>Profile saved ✓</Text>}
-
-      <Button
-        title={busy ? 'Saving…' : 'Save changes'}
-        disabled={busy || unchanged}
-        onPress={submit}
-      />
+      </Txt>
+      {saved && (
+        <Txt variant="bodyBold" tone="primaryStrong" style={{ marginBottom: 12 }}>
+          Profile saved ✓
+        </Txt>
+      )}
+      <Button title={busy ? 'Saving…' : 'Save changes'} disabled={busy || unchanged} onPress={submit} />
     </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  hint: { fontSize: fontSize.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
-  saved: { fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark, marginBottom: spacing.md },
-});

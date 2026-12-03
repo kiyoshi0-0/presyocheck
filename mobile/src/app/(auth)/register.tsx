@@ -1,24 +1,27 @@
-// src/app/(auth)/register.tsx
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthLayout } from '../../components/auth-layout';
 import { Button } from '../../components/ui/button';
+import { Notice } from '../../components/ui/notice';
 import { TextField } from '../../components/ui/text-field';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { Txt } from '../../components/ui/txt';
 import { useAuth } from '../../context/auth-context';
-import {
-  validateConfirm,
-  validateEmail,
-  validateName,
-  validatePassword,
-} from '../../lib/validation';
+import { validateConfirm, validateEmail, validateName, validatePassword } from '../../lib/validation';
+import { useThemedStyles, type Theme } from '../../theme/theme';
 
 type Errors = { name?: string; email?: string; password?: string; confirm?: string };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    hint: { marginTop: -t.spacing.sm, marginBottom: t.spacing.lg },
+    switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: t.spacing.xl },
+  });
+
 export default function RegisterScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
   const { signUp } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -55,86 +58,29 @@ export default function RegisterScreen() {
   }
 
   return (
-    <AuthLayout title="Create your account" subtitle="Save lists and track prices." showBack>
-      {formError ? (
-        <View style={styles.formError}>
-          <Text style={styles.formErrorText}>{formError}</Text>
-        </View>
-      ) : null}
+    <AuthLayout title="Create your account ✨" subtitle="Save lists and track prices." showBack>
+      {formError ? <Notice kind="error" style={{ marginBottom: 16 }}>{formError}</Notice> : null}
 
-      <TextField
-        label="Name"
-        value={name}
-        onChangeText={setName}
-        error={errors.name}
-        placeholder="Your name"
-        autoCapitalize="words"
-        autoComplete="name"
-        maxLength={40}
-        returnKeyType="next"
-      />
-      <TextField
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        error={errors.email}
-        placeholder="name@example.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        returnKeyType="next"
-      />
-      <TextField
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        error={errors.password}
-        placeholder="At least 8 characters"
-        isPassword
-        autoCapitalize="none"
-        autoComplete="new-password"
-        returnKeyType="next"
-      />
-      <Text style={styles.hint}>Use at least 8 characters, with a letter and a number.</Text>
-      <TextField
-        label="Confirm password"
-        value={confirm}
-        onChangeText={setConfirm}
-        error={errors.confirm}
-        placeholder="Re-enter your password"
-        isPassword
-        autoCapitalize="none"
-        autoComplete="new-password"
-        returnKeyType="done"
-        onSubmitEditing={submit}
-      />
+      <TextField label="Name" value={name} onChangeText={setName} error={errors.name} placeholder="Your name" autoCapitalize="words" autoComplete="name" maxLength={40} returnKeyType="next" />
+      <TextField label="Email" value={email} onChangeText={setEmail} error={errors.email} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" returnKeyType="next" />
+      <TextField label="Password" value={password} onChangeText={setPassword} error={errors.password} placeholder="At least 8 characters" isPassword autoCapitalize="none" autoComplete="new-password" returnKeyType="next" />
+      <Txt variant="small" tone="textMuted" style={styles.hint}>
+        Use at least 8 characters, with a letter and a number.
+      </Txt>
+      <TextField label="Confirm password" value={confirm} onChangeText={setConfirm} error={errors.confirm} placeholder="Re-enter your password" isPassword autoCapitalize="none" autoComplete="new-password" returnKeyType="done" onSubmitEditing={submit} />
 
-      <Button
-        title={busy ? 'Creating account…' : 'Create account'}
-        disabled={busy}
-        onPress={submit}
-      />
+      <Button title={busy ? 'Creating account…' : 'Create account'} disabled={busy} onPress={submit} />
 
       <View style={styles.switchRow}>
-        <Text style={styles.switchText}>Already have an account? </Text>
+        <Txt variant="small" tone="textMuted">
+          Already have an account?{' '}
+        </Txt>
         <Pressable onPress={() => router.replace('/login')} hitSlop={8}>
-          <Text style={styles.link}>Log in</Text>
+          <Txt variant="smallBold" tone="primaryStrong">
+            Log in
+          </Txt>
         </Pressable>
       </View>
     </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  formError: {
-    backgroundColor: colors.dangerLight,
-    borderRadius: radius.sm,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  formErrorText: { fontSize: fontSize.small, fontWeight: '600', color: colors.danger },
-  hint: { fontSize: fontSize.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
-  link: { fontSize: fontSize.small, fontWeight: '700', color: colors.primary },
-  switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.xl },
-  switchText: { fontSize: fontSize.small, color: colors.textMuted },
-});

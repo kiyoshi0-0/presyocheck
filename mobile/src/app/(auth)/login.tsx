@@ -1,17 +1,25 @@
-// src/app/(auth)/login.tsx
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthLayout } from '../../components/auth-layout';
 import { Button } from '../../components/ui/button';
+import { Notice } from '../../components/ui/notice';
 import { TextField } from '../../components/ui/text-field';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { Txt } from '../../components/ui/txt';
 import { useAuth } from '../../context/auth-context';
 import { validateEmail } from '../../lib/validation';
+import { useThemedStyles, type Theme } from '../../theme/theme';
+
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    forgot: { alignSelf: 'flex-end', marginBottom: t.spacing.lg },
+    switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: t.spacing.xl },
+  });
 
 export default function LoginScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,12 +41,8 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Log in to see your lists and prices." showBack>
-      {formError ? (
-        <View style={styles.formError}>
-          <Text style={styles.formErrorText}>{formError}</Text>
-        </View>
-      ) : null}
+    <AuthLayout title="Welcome back 👋" subtitle="Log in to see your lists and prices." showBack>
+      {formError ? <Notice kind="error" style={{ marginBottom: 16 }}>{formError}</Notice> : null}
 
       <TextField
         label="Email"
@@ -65,31 +69,23 @@ export default function LoginScreen() {
       />
 
       <Pressable onPress={() => router.push('/forgot-password')} hitSlop={8} style={styles.forgot}>
-        <Text style={styles.link}>Forgot password?</Text>
+        <Txt variant="smallBold" tone="primaryStrong">
+          Forgot password?
+        </Txt>
       </Pressable>
 
       <Button title={busy ? 'Logging in…' : 'Log in'} disabled={busy} onPress={submit} />
 
       <View style={styles.switchRow}>
-        <Text style={styles.switchText}>Don't have an account? </Text>
+        <Txt variant="small" tone="textMuted">
+          Don't have an account?{' '}
+        </Txt>
         <Pressable onPress={() => router.replace('/register')} hitSlop={8}>
-          <Text style={styles.link}>Register</Text>
+          <Txt variant="smallBold" tone="primaryStrong">
+            Register
+          </Txt>
         </Pressable>
       </View>
     </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  formError: {
-    backgroundColor: colors.dangerLight,
-    borderRadius: radius.sm,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  formErrorText: { fontSize: fontSize.small, fontWeight: '600', color: colors.danger },
-  forgot: { alignSelf: 'flex-end', marginBottom: spacing.lg },
-  link: { fontSize: fontSize.small, fontWeight: '700', color: colors.primary },
-  switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.xl },
-  switchText: { fontSize: fontSize.small, color: colors.textMuted },
-});

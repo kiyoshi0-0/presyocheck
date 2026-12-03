@@ -1,15 +1,23 @@
-// src/app/auth-callback.tsx
-// Opened by the link in the "confirm your email" message.
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '../components/ui/button';
-import { colors, fontSize, spacing } from '../constants/design';
+import { Txt } from '../components/ui/txt';
 import { useAuth } from '../context/auth-context';
+import { useTheme, useThemedStyles, type Theme } from '../theme/theme';
+
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    center: { flex: 1, backgroundColor: t.colors.background, alignItems: 'center', justifyContent: 'center', padding: t.spacing.xl },
+    bubble: { width: 96, height: 96, borderRadius: 48, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', marginBottom: t.spacing.lg },
+    buttons: { alignSelf: 'stretch', gap: t.spacing.sm, marginTop: t.spacing.xl },
+  });
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { user, link, dismissLink } = useAuth();
   const [waited, setWaited] = useState(false); // gives a just-opened link a moment to arrive
 
@@ -25,11 +33,19 @@ export default function AuthCallbackScreen() {
     router.replace(target);
   }
 
+  const bubble = (emoji: string) => (
+    <View style={styles.bubble}>
+      <Txt style={{ fontSize: 46 }}>{emoji}</Txt>
+    </View>
+  );
+
   if ((!mine && !waited) || mine?.status === 'working') {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.message}>Confirming your email…</Text>
+        <ActivityIndicator size="large" color={t.colors.primary} />
+        <Txt tone="textMuted" style={{ marginTop: t.spacing.md }}>
+          Confirming your email…
+        </Txt>
       </View>
     );
   }
@@ -37,9 +53,11 @@ export default function AuthCallbackScreen() {
   if (mine?.status === 'ready') {
     return (
       <View style={styles.center}>
-        <Text style={styles.emoji}>🎉</Text>
-        <Text style={styles.title}>Email confirmed</Text>
-        <Text style={styles.message}>Your account is ready and you're signed in.</Text>
+        {bubble('🎉')}
+        <Txt variant="title">Email confirmed</Txt>
+        <Txt tone="textMuted" style={{ textAlign: 'center', marginTop: t.spacing.md }}>
+          Your account is ready and you're signed in.
+        </Txt>
         <View style={styles.buttons}>
           <Button title="Continue to PresyoCheck" onPress={() => leave('/')} />
         </View>
@@ -49,37 +67,14 @@ export default function AuthCallbackScreen() {
 
   return (
     <View style={styles.center}>
-      <Text style={styles.emoji}>⚠️</Text>
-      <Text style={styles.title}>Link problem</Text>
-      <Text style={styles.message}>
-        {mine?.message ??
-          'This link is invalid or was already used. If you already confirmed your email, just log in.'}
-      </Text>
+      {bubble('⚠️')}
+      <Txt variant="title">Link problem</Txt>
+      <Txt tone="textMuted" style={{ textAlign: 'center', marginTop: t.spacing.md }}>
+        {mine?.message ?? 'This link is invalid or was already used. If you already confirmed your email, just log in.'}
+      </Txt>
       <View style={styles.buttons}>
-        <Button
-          title={user ? 'Back to PresyoCheck' : 'Go to log in'}
-          onPress={() => leave(user ? '/' : '/login')}
-        />
+        <Button title={user ? 'Back to PresyoCheck' : 'Go to log in'} onPress={() => leave(user ? '/' : '/login')} />
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  emoji: { fontSize: 56, marginBottom: spacing.md },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  message: {
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-  buttons: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
-});

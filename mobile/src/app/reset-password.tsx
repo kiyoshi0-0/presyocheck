@@ -1,18 +1,27 @@
-// src/app/reset-password.tsx
-// Opened by the link in the password-reset email. Lets the user choose a new password.
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AuthLayout } from '../components/auth-layout';
 import { Button } from '../components/ui/button';
+import { Notice } from '../components/ui/notice';
 import { TextField } from '../components/ui/text-field';
-import { colors, fontSize, radius, spacing } from '../constants/design';
+import { Txt } from '../components/ui/txt';
 import { useAuth } from '../context/auth-context';
 import { validateConfirm, validatePassword } from '../lib/validation';
+import { useTheme, useThemedStyles, type Theme } from '../theme/theme';
+
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    center: { flex: 1, backgroundColor: t.colors.background, alignItems: 'center', justifyContent: 'center', padding: t.spacing.xl },
+    bubble: { width: 96, height: 96, borderRadius: 48, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', marginBottom: t.spacing.lg },
+    buttons: { alignSelf: 'stretch', gap: t.spacing.sm, marginTop: t.spacing.xl },
+  });
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { user, link, setNewPassword, dismissLink } = useAuth();
 
   const [waited, setWaited] = useState(false); // gives a just-opened link a moment to arrive
@@ -47,7 +56,6 @@ export default function ResetPasswordScreen() {
     setBusy(true);
     const result = await setNewPassword(password);
     setBusy(false);
-
     if (!result.ok) {
       setFormError(result.message);
       return;
@@ -55,15 +63,20 @@ export default function ResetPasswordScreen() {
     setDone(true);
   }
 
-  // 1. Finished
+  const bubble = (emoji: string) => (
+    <View style={styles.bubble}>
+      <Txt style={{ fontSize: 46 }}>{emoji}</Txt>
+    </View>
+  );
+
   if (done) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emoji}>✅</Text>
-        <Text style={styles.title}>Password updated</Text>
-        <Text style={styles.message}>
+        {bubble('✅')}
+        <Txt variant="title">Password updated</Txt>
+        <Txt tone="textMuted" style={{ textAlign: 'center', marginTop: t.spacing.md }}>
           Your new password is ready to use. Your account was signed out on other devices.
-        </Text>
+        </Txt>
         <View style={styles.buttons}>
           <Button title="Continue to PresyoCheck" onPress={() => router.replace('/')} />
         </View>
@@ -71,26 +84,25 @@ export default function ResetPasswordScreen() {
     );
   }
 
-  // 2. Checking the link
   if ((!mine && !waited) || mine?.status === 'working') {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.message}>Checking your reset link…</Text>
+        <ActivityIndicator size="large" color={t.colors.primary} />
+        <Txt tone="textMuted" style={{ marginTop: t.spacing.md }}>
+          Checking your reset link…
+        </Txt>
       </View>
     );
   }
 
-  // 3. The link did not work
   if (!mine || mine.status === 'error') {
     return (
       <View style={styles.center}>
-        <Text style={styles.emoji}>⚠️</Text>
-        <Text style={styles.title}>Link problem</Text>
-        <Text style={styles.message}>
-          {mine?.message ??
-            'This reset link is invalid or was already used. Please request a new one, and open it on this phone.'}
-        </Text>
+        {bubble('⚠️')}
+        <Txt variant="title">Link problem</Txt>
+        <Txt tone="textMuted" style={{ textAlign: 'center', marginTop: t.spacing.md }}>
+          {mine?.message ?? 'This reset link is invalid or was already used. Please request a new one, and open it on this phone.'}
+        </Txt>
         <View style={styles.buttons}>
           {user ? (
             <Button title="Back to PresyoCheck" onPress={leave} />
@@ -111,65 +123,12 @@ export default function ResetPasswordScreen() {
     );
   }
 
-  // 4. The link worked: choose a new password
   return (
-    <AuthLayout title="Choose a new password" subtitle="Pick a password you haven't used before.">
-      {formError ? (
-        <View style={styles.formError}>
-          <Text style={styles.formErrorText}>{formError}</Text>
-        </View>
-      ) : null}
-
-      <TextField
-        label="New password"
-        value={password}
-        onChangeText={setPassword}
-        error={errors.password}
-        placeholder="At least 8 characters"
-        isPassword
-        autoCapitalize="none"
-        autoComplete="new-password"
-        returnKeyType="next"
-      />
-      <TextField
-        label="Confirm new password"
-        value={confirm}
-        onChangeText={setConfirm}
-        error={errors.confirm}
-        isPassword
-        autoCapitalize="none"
-        autoComplete="new-password"
-        returnKeyType="done"
-        onSubmitEditing={submit}
-      />
-
+    <AuthLayout title="Choose a new password 🔐" subtitle="Pick a password you haven't used before.">
+      {formError ? <Notice kind="error" style={{ marginBottom: 16 }}>{formError}</Notice> : null}
+      <TextField label="New password" value={password} onChangeText={setPassword} error={errors.password} placeholder="At least 8 characters" isPassword autoCapitalize="none" autoComplete="new-password" returnKeyType="next" />
+      <TextField label="Confirm new password" value={confirm} onChangeText={setConfirm} error={errors.confirm} isPassword autoCapitalize="none" autoComplete="new-password" returnKeyType="done" onSubmitEditing={submit} />
       <Button title={busy ? 'Saving…' : 'Save new password'} disabled={busy} onPress={submit} />
     </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  emoji: { fontSize: 56, marginBottom: spacing.md },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  message: {
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-  buttons: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
-  formError: {
-    backgroundColor: colors.dangerLight,
-    borderRadius: radius.sm,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  formErrorText: { fontSize: fontSize.small, fontWeight: '600', color: colors.danger },
-});

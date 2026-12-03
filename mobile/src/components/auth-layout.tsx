@@ -1,11 +1,11 @@
-// src/components/auth-layout.tsx
-// Shared frame for form screens: scrolls, avoids the keyboard, shows an optional notice.
-import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fontSize, radius, spacing } from '../constants/design';
+import { useTheme, useThemedStyles, type Theme } from '../theme/theme';
+import { BackButton } from './ui/back-button';
+import { Notice } from './ui/notice';
+import { Txt } from './ui/txt';
 
 type Props = {
   title: string;
@@ -15,9 +15,17 @@ type Props = {
   children: ReactNode;
 };
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    content: { marginTop: t.spacing.xl },
+  });
+
 export function AuthLayout({ title, subtitle, showBack = false, demoText = null, children }: Props) {
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const router = useRouter();
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior="padding">
@@ -25,45 +33,25 @@ export function AuthLayout({ title, subtitle, showBack = false, demoText = null,
         style={styles.screen}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingTop: insets.top + spacing.lg,
-          paddingBottom: insets.bottom + spacing.xxl,
-          paddingHorizontal: spacing.lg,
+          paddingTop: insets.top + t.spacing.lg,
+          paddingBottom: insets.bottom + t.spacing.xxl,
+          paddingHorizontal: t.spacing.lg,
         }}
       >
-        {showBack && (
-          <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-            <Text style={styles.backText}>‹ Back</Text>
-          </Pressable>
-        )}
-
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-
-        {demoText ? (
-          <View style={styles.demo}>
-            <Text style={styles.demoText}>{demoText}</Text>
-          </View>
+        {showBack && <BackButton />}
+        <Txt variant="title">{title}</Txt>
+        {subtitle ? (
+          <Txt tone="textMuted" style={{ marginTop: t.spacing.xs }}>
+            {subtitle}
+          </Txt>
         ) : null}
-
+        {demoText ? (
+          <Notice kind="warn" style={{ marginTop: t.spacing.lg }}>
+            {demoText}
+          </Notice>
+        ) : null}
         <View style={styles.content}>{children}</View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.background },
-  back: { alignSelf: 'flex-start', paddingVertical: spacing.xs, marginBottom: spacing.md },
-  backText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primary },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
-  demo: {
-    backgroundColor: colors.outdatedLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  demoText: { fontSize: fontSize.small, color: colors.outdated, fontWeight: '600' },
-  content: { marginTop: spacing.xl },
-});

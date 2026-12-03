@@ -1,18 +1,48 @@
-// src/app/(tabs)/profile.tsx
 import { useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { MenuRow } from '../../components/ui/menu-row';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { Txt } from '../../components/ui/txt';
 import { useAuth } from '../../context/auth-context';
 import { useSubmissions } from '../../context/submissions-context';
+import { useTheme, useThemedStyles, type Theme } from '../../theme/theme';
+
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.background },
+    hero: {
+      backgroundColor: t.colors.primary,
+      borderBottomLeftRadius: 36,
+      borderBottomRightRadius: 36,
+      alignItems: 'center',
+      paddingHorizontal: t.spacing.lg,
+      paddingBottom: t.spacing.xl,
+      overflow: 'hidden',
+    },
+    blob: { position: 'absolute', right: -40, top: -30, width: 150, height: 150, borderRadius: 75, backgroundColor: t.colors.accent, opacity: 0.35 },
+    avatar: {
+      width: 84,
+      height: 84,
+      borderRadius: 42,
+      backgroundColor: t.colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: t.spacing.sm,
+      ...t.shadows.pop,
+    },
+    body: { paddingHorizontal: t.spacing.lg },
+    group: { marginTop: t.spacing.xl, marginBottom: t.spacing.sm },
+    menu: { paddingVertical: t.spacing.xs },
+  });
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const t = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { user, signOut } = useAuth();
   const { submissions, pendingCount } = useSubmissions();
 
@@ -24,90 +54,55 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={{
-        paddingTop: insets.top + spacing.lg,
-        paddingBottom: spacing.xxl,
-        paddingHorizontal: spacing.lg,
-      }}
-    >
-      <Text style={styles.title}>Profile</Text>
-
-      <Card style={styles.userCard}>
+    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: t.spacing.xxl }}>
+      <View style={[styles.hero, { paddingTop: insets.top + t.spacing.lg }]}>
+        <View style={styles.blob} />
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{user?.name.charAt(0).toUpperCase() ?? '?'}</Text>
+          <Txt variant="hero" tone="onAccent">
+            {user?.name.charAt(0).toUpperCase() ?? '?'}
+          </Txt>
         </View>
-        <Text style={styles.name}>{user?.name}</Text>
-        <Text style={styles.email}>{user?.email}</Text>
-      </Card>
+        <Txt variant="title" tone="onPrimary">
+          {user?.name}
+        </Txt>
+        <Txt tone="onPrimary" style={{ opacity: 0.85 }}>
+          {user?.email}
+        </Txt>
+      </View>
 
-      <Text style={styles.groupLabel}>Account</Text>
-      <Card style={styles.menuCard}>
-        <MenuRow
-          label="Edit profile"
-          detail="Change your name"
-          showDivider={false}
-          onPress={() => router.push('/edit-profile')}
-        />
-        <MenuRow label="Change password" onPress={() => router.push('/change-password')} />
-      </Card>
+      <View style={styles.body}>
+        <Txt variant="label" tone="textMuted" style={styles.group}>
+          ACCOUNT
+        </Txt>
+        <Card style={styles.menu}>
+          <MenuRow label="Edit profile" detail="Change your name" showDivider={false} onPress={() => router.push('/edit-profile')} />
+          <MenuRow label="Change password" onPress={() => router.push('/change-password')} />
+        </Card>
 
-      <Text style={styles.groupLabel}>Contributions</Text>
-      <Card style={styles.menuCard}>
-        <MenuRow
-          label="My price submissions"
-          detail={
-            submissions.length === 0
-              ? 'Help others by submitting prices you see'
-              : `${submissions.length} total · ${pendingCount} pending`
-          }
-          showDivider={false}
-          onPress={() => router.push('/my-submissions')}
-        />
-      </Card>
+        <Txt variant="label" tone="textMuted" style={styles.group}>
+          CONTRIBUTIONS
+        </Txt>
+        <Card style={styles.menu}>
+          <MenuRow
+            label="My price submissions"
+            detail={submissions.length === 0 ? 'Help others by submitting prices you see' : `${submissions.length} total · ${pendingCount} pending`}
+            showDivider={false}
+            onPress={() => router.push('/my-submissions')}
+          />
+        </Card>
 
-      <Text style={styles.groupLabel}>App</Text>
-      <Card style={styles.menuCard}>
-        <MenuRow
-          label="Settings"
-          detail="Manage your data and account"
-          showDivider={false}
-          onPress={() => router.push('/settings')}
-        />
-        <MenuRow label="About and privacy" onPress={() => router.push('/about')} />
-      </Card>
+        <Txt variant="label" tone="textMuted" style={styles.group}>
+          APP
+        </Txt>
+        <Card style={styles.menu}>
+          <MenuRow label="Settings" detail="Appearance, your data, and your account" showDivider={false} onPress={() => router.push('/settings')} />
+          <MenuRow label="About and privacy" onPress={() => router.push('/about')} />
+        </Card>
 
-      <View style={styles.logout}>
-        <Button title="Log out" variant="danger" onPress={confirmLogout} />
+        <View style={{ marginTop: t.spacing.xl }}>
+          <Button title="Log out" variant="danger" onPress={confirmLogout} />
+        </View>
       </View>
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  title: { fontSize: fontSize.title, fontWeight: '800', color: colors.primary, marginBottom: spacing.lg },
-  userCard: { alignItems: 'center' },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  avatarText: { fontSize: 32, fontWeight: '800', color: colors.primaryDark },
-  name: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  email: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
-  groupLabel: {
-    fontSize: fontSize.small,
-    fontWeight: '700',
-    color: colors.textMuted,
-    marginTop: spacing.xl,
-    marginBottom: spacing.sm,
-  },
-  menuCard: { paddingVertical: spacing.xs },
-  logout: { marginTop: spacing.xl },
-});

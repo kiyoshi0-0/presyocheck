@@ -1,19 +1,20 @@
-// src/app/submit-price/[id].tsx
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { AuthLayout } from '../../components/auth-layout';
 import { Button } from '../../components/ui/button';
 import { Chip } from '../../components/ui/chip';
 import { EmptyState } from '../../components/ui/empty-state';
+import { Notice } from '../../components/ui/notice';
 import { TextField } from '../../components/ui/text-field';
-import { colors, fontSize, radius, spacing } from '../../constants/design';
+import { Txt } from '../../components/ui/txt';
 import { useCatalog } from '../../context/catalog-context';
 import { useSubmissions, type ObservedWhen } from '../../context/submissions-context';
 import { ALL_STORES } from '../../lib/list-totals';
 import { formatPeso, storeNames, type StoreId } from '../../lib/pricing';
 import { parsePeso } from '../../lib/shopping';
+import { useThemedStyles, type Theme } from '../../theme/theme';
 
 const whenOptions: { id: ObservedWhen; label: string }[] = [
   { id: 'today', label: 'Today' },
@@ -21,8 +22,17 @@ const whenOptions: { id: ObservedWhen; label: string }[] = [
   { id: 'this_week', label: 'Within the past week' },
 ];
 
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+    gap: { marginTop: t.spacing.lg, marginBottom: t.spacing.sm },
+    done: { alignItems: 'center' },
+    doneButtons: { alignSelf: 'stretch', gap: t.spacing.sm, marginTop: t.spacing.xl },
+  });
+
 export default function SubmitPriceScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { submitPrice } = useSubmissions();
   const { getProduct } = useCatalog();
@@ -40,11 +50,7 @@ export default function SubmitPriceScreen() {
   if (!product) {
     return (
       <AuthLayout title="Submit a price" showBack>
-        <EmptyState
-          emoji="🤷"
-          title="Product not found"
-          message="This product may have been removed. Go back and try another one."
-        />
+        <EmptyState emoji="🤷" title="Product not found" message="This product may have been removed. Go back and try another one." />
       </AuthLayout>
     );
   }
@@ -55,13 +61,7 @@ export default function SubmitPriceScreen() {
 
   async function send(chosenStore: StoreId, amount: number) {
     setBusy(true);
-    const result = await submitPrice({
-      productId,
-      store: chosenStore,
-      amount,
-      observedWhen: when,
-      note: note.trim(),
-    });
+    const result = await submitPrice({ productId, store: chosenStore, amount, observedWhen: when, note: note.trim() });
     setBusy(false);
     if (!result.ok) {
       setFormError(result.message);
@@ -75,7 +75,6 @@ export default function SubmitPriceScreen() {
     setFormError('');
 
     const storeError = store ? undefined : 'Choose the store where you saw this price.';
-
     const text = amountText.trim();
     const parsed = parsePeso(text);
     let amountError: string | undefined;
@@ -92,14 +91,10 @@ export default function SubmitPriceScreen() {
 
     // Soft warning: a big jump from the recorded price is often a typing mistake.
     if (recordedAmount !== null && Math.abs(amount - recordedAmount) / recordedAmount > 0.5) {
-      Alert.alert(
-        'Please double-check',
-        `${formatPeso(amount)} is very different from the recorded price of ${formatPeso(recordedAmount)}. Is it correct?`,
-        [
-          { text: 'Check again', style: 'cancel' },
-          { text: 'Submit anyway', onPress: () => void send(chosenStore, amount) },
-        ],
-      );
+      Alert.alert('Please double-check', `${formatPeso(amount)} is very different from the recorded price of ${formatPeso(recordedAmount)}. Is it correct?`, [
+        { text: 'Check again', style: 'cancel' },
+        { text: 'Submit anyway', onPress: () => void send(chosenStore, amount) },
+      ]);
       return;
     }
     void send(chosenStore, amount);
@@ -107,13 +102,11 @@ export default function SubmitPriceScreen() {
 
   if (done) {
     return (
-      <AuthLayout title="Thank you!">
-        <View style={styles.doneWrap}>
-          <Text style={styles.doneEmoji}>🙌</Text>
-          <Text style={styles.doneText}>
-            Your price was sent for review. It will not appear in comparisons until an
-            administrator verifies it.
-          </Text>
+      <AuthLayout title="Thank you! 🙌">
+        <View style={styles.done}>
+          <Txt tone="textMuted" style={{ textAlign: 'center' }}>
+            Your price was sent for review. It will not appear in comparisons until an administrator verifies it.
+          </Txt>
           <View style={styles.doneButtons}>
             <Button title="View my submissions" onPress={() => router.replace('/my-submissions')} />
             <Button title="Done" variant="soft" onPress={() => router.back()} />
@@ -124,19 +117,13 @@ export default function SubmitPriceScreen() {
   }
 
   return (
-    <AuthLayout
-      title="Submit a price"
-      subtitle={`${product.name} · ${product.brand} · ${product.size}`}
-      showBack
-    >
-      {formError ? (
-        <View style={styles.formError}>
-          <Text style={styles.formErrorText}>{formError}</Text>
-        </View>
-      ) : null}
+    <AuthLayout title="Submit a price" subtitle={`${product.name} · ${product.brand} · ${product.size}`} showBack>
+      {formError ? <Notice kind="error" style={{ marginBottom: 16 }}>{formError}</Notice> : null}
 
-      <Text style={styles.label}>Where did you see it?</Text>
-      <View style={styles.chipRow}>
+      <Txt variant="label" style={{ marginBottom: 8 }}>
+        Where did you see it?
+      </Txt>
+      <View style={styles.chips}>
         {ALL_STORES.map((s) => (
           <Chip
             key={s}
@@ -149,65 +136,40 @@ export default function SubmitPriceScreen() {
           />
         ))}
       </View>
-      {errors.store ? <Text style={styles.error}>{errors.store}</Text> : null}
+      {errors.store ? (
+        <Txt variant="small" tone="danger" style={{ marginTop: 4 }}>
+          {errors.store}
+        </Txt>
+      ) : null}
       {store && (
-        <Text style={styles.hint}>
+        <Txt variant="small" tone="textMuted" style={{ marginTop: 8 }}>
           {recordedAmount !== null
             ? `Currently recorded at ${storeNames[store]}: ${formatPeso(recordedAmount)}`
             : `No price is recorded for this size at ${storeNames[store]} yet.`}
-        </Text>
+        </Txt>
       )}
 
-      <View style={styles.fieldGap}>
-        <TextField
-          label="Price you saw (₱)"
-          value={amountText}
-          onChangeText={setAmountText}
-          error={errors.amount}
-          placeholder="0.00"
-          keyboardType="decimal-pad"
-          maxLength={8}
-        />
+      <View style={styles.gap}>
+        <TextField label="Price you saw (₱)" value={amountText} onChangeText={setAmountText} error={errors.amount} placeholder="0.00" keyboardType="decimal-pad" maxLength={8} />
       </View>
 
-      <Text style={styles.label}>When did you see it?</Text>
-      <View style={styles.chipRow}>
+      <Txt variant="label" style={{ marginBottom: 8 }}>
+        When did you see it?
+      </Txt>
+      <View style={styles.chips}>
         {whenOptions.map((o) => (
           <Chip key={o.id} label={o.label} selected={when === o.id} onPress={() => setWhen(o.id)} />
         ))}
       </View>
 
-      <View style={styles.fieldGap}>
-        <TextField
-          label="Note (optional)"
-          value={note}
-          onChangeText={setNote}
-          placeholder="e.g. branch name or promo"
-          maxLength={100}
-        />
-        <Text style={styles.hint}>Don't include personal information.</Text>
+      <View style={styles.gap}>
+        <TextField label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. branch name or promo" maxLength={100} />
+        <Txt variant="small" tone="textMuted" style={{ marginTop: -8 }}>
+          Don't include personal information.
+        </Txt>
       </View>
 
       <Button title={busy ? 'Submitting…' : 'Submit price'} disabled={busy} onPress={submit} />
     </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  formError: {
-    backgroundColor: colors.dangerLight,
-    borderRadius: radius.sm,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  formErrorText: { fontSize: fontSize.small, fontWeight: '600', color: colors.danger },
-  label: { fontSize: fontSize.small, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  error: { fontSize: fontSize.small, color: colors.danger, marginTop: spacing.xs },
-  hint: { fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.sm },
-  fieldGap: { marginTop: spacing.lg, marginBottom: spacing.sm },
-  doneWrap: { alignItems: 'center' },
-  doneEmoji: { fontSize: 64, marginBottom: spacing.md },
-  doneText: { fontSize: fontSize.body, color: colors.textMuted, textAlign: 'center' },
-  doneButtons: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
-});
