@@ -6,6 +6,7 @@ import { EntryPage } from './EntryPage';
 import { ImportPage } from './ImportPage';
 import { ProductsPage } from './ProductsPage';
 import { ReviewPage } from './ReviewPage';
+import { ThemeToggle } from './ThemeToggle';
 
 type Tab = 'products' | 'review' | 'entry' | 'current' | 'import' | 'activity';
 
@@ -40,6 +41,7 @@ export function Dashboard({ email }: { email: string }) {
       <header className="topbar">
         <strong>🛒 PresyoCheck Admin</strong>
         <span className="topbar-right">
+          <ThemeToggle />
           <span className="muted">{email}</span>
           <button className="btn btn-soft" onClick={() => void supabase.auth.signOut()}>
             Sign out

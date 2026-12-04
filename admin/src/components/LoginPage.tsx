@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import { ThemeToggle } from './ThemeToggle';
 
 export function LoginPage() {
   const [email, setEmail] = useState('');
@@ -33,6 +34,9 @@ export function LoginPage() {
 
   return (
     <div className="center-screen">
+      <div className="floating-theme">
+        <ThemeToggle />
+      </div>
       <form className="card login" onSubmit={submit} noValidate>
         <div className="logo">🛒</div>
         <h1>PresyoCheck Admin</h1>

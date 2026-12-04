@@ -21,7 +21,7 @@ Tick each box before releasing to the public. Nothing here is optional unless ma
 - [ ] Test confirm-email and reset-password links on a REAL installed build (not Expo Go), on at least two phones.
 
 ## 3. Data and content
-- [ ] Remove all development sample products and prices (note = 'DEVELOPMENT SAMPLE', names starting with "Sample").
+- [ ] Remove ALL development sample data: run the CLEANUP lines at the bottom of database/012_dev_sample_catalog.sql (products with description = 'DEVELOPMENT SAMPLE', and their prices and list items).
 - [ ] Enter real products and prices (only prices actually seen in store, or from official sources).
 - [ ] Use only photos you own or have permission to use. No images copied from store or brand websites.
 - [ ] Remove the amber "SAMPLE DATA" notes from Home, Compare, Product, and Store totals screens.

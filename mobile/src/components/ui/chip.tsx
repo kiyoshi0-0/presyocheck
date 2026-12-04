@@ -16,17 +16,20 @@ const createStyles = (t: Theme) =>
     chip: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: t.spacing.xs,
+      justifyContent: 'center',
+      gap: t.spacing.xs + 2,
+      minHeight: 40,
       backgroundColor: t.colors.surface,
       borderWidth: 1.5,
       borderColor: t.colors.border,
       borderRadius: t.radius.pill,
-      paddingVertical: t.spacing.sm,
+      paddingVertical: t.spacing.xs + 2,
       paddingHorizontal: t.spacing.md,
     },
     chipSelected: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
-    emoji: { fontSize: 16 },
-    label: { ...t.type.smallBold, color: t.colors.text },
+    // An explicit line height stops emoji and text from being clipped in half.
+    emoji: { fontSize: 16, lineHeight: 22, includeFontPadding: false },
+    label: { ...t.type.smallBold, lineHeight: 20, color: t.colors.text },
     labelSelected: { color: t.colors.onPrimary },
   });
 

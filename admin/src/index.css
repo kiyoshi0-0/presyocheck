@@ -15,13 +15,14 @@
   --on-primary: #ffffff;
   --accent: #ffc83d;
   --shadow: 0 4px 14px rgba(58, 42, 0, 0.08);
-  color-scheme: light dark;
+  color-scheme: light;
   font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.4;
 }
 
+/* Auto: follow the computer's setting, unless Light was chosen. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --green: #4ade9a;
     --green-dark: #7cf0b8;
     --green-light: #17382b;
@@ -37,7 +38,28 @@
     --amber-light: #3a2b10;
     --on-primary: #05241a;
     --shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
   }
+}
+
+/* Dark was chosen explicitly. */
+:root[data-theme='dark'] {
+  --green: #4ade9a;
+  --green-dark: #7cf0b8;
+  --green-light: #17382b;
+  --bg: #0c1814;
+  --surface: #14241e;
+  --surface-alt: #1b3128;
+  --text: #eaf5ee;
+  --muted: #9fb5a8;
+  --border: #294236;
+  --danger: #ff8a80;
+  --danger-light: #3d1c1a;
+  --amber: #ffb84d;
+  --amber-light: #3a2b10;
+  --on-primary: #05241a;
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -61,9 +83,16 @@ ul { margin: 6px 0 0; padding-left: 20px; }
 .help { background: var(--surface-alt); }
 .help p { margin-bottom: 12px; }
 
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: var(--green); color: var(--on-primary); }
+.topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 24px; background: var(--green); color: var(--on-primary); }
 .topbar .muted { color: var(--on-primary); opacity: 0.85; }
-.topbar-right { display: flex; align-items: center; gap: 12px; }
+.topbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+.theme-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.18); }
+.theme-btn { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 13px; padding: 5px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.theme-btn-active { background: var(--surface); color: var(--green-dark); }
+.floating-theme { position: fixed; top: 12px; right: 12px; z-index: 20; }
+.floating-theme .theme-toggle { background: var(--surface-alt); color: var(--text); }
+
 .tabs { display: flex; gap: 4px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
 .tab { border: 0; background: none; padding: 12px 16px; font: inherit; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
 .tab:disabled { opacity: 0.45; cursor: not-allowed; }

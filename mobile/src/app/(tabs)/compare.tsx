@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '../../components/filter-sheet';
@@ -19,7 +19,13 @@ const createStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.background },
     header: { paddingHorizontal: t.spacing.lg },
-    chipRow: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.md, gap: t.spacing.sm },
+    chipScroll: { flexGrow: 0, flexShrink: 0 },
+    chipRow: {
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.md,
+      gap: t.spacing.sm,
+      alignItems: 'center',
+    },
     summary: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -43,7 +49,11 @@ export default function CompareScreen() {
   const [sort, setSort] = useState<SortKey>(DEFAULT_SORT);
   const [filters, setFilters] = useState<BrowseFilters>(DEFAULT_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const chipList = useRef<FlatList<CategoryOption>>(null);
+
+  // The chips are a plain horizontal ScrollView. We remember where each chip sits,
+  // so we can scroll the chosen one into view.
+  const chipScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const chipX = useRef<Record<string, number>>({});
 
   const categoryOptions = useMemo<CategoryOption[]>(
     () => [{ id: 'all', name: 'All', emoji: '✨' }, ...categories],
@@ -58,11 +68,14 @@ export default function CompareScreen() {
     }
   }, [params.category, params.t, categoryOptions]);
 
-  // Keep the selected category chip visible.
+  // Keep the selected chip visible ("All" always scrolls back to the very start).
   useEffect(() => {
-    const index = categoryOptions.findIndex((c) => c.id === categoryId);
-    if (index >= 0) chipList.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
-  }, [categoryId, categoryOptions]);
+    const timer = setTimeout(() => {
+      const x = chipX.current[categoryId] ?? 0;
+      chipScroll.current?.scrollTo({ x: categoryId === 'all' ? 0 : Math.max(0, x - 24), animated: true });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [categoryId]);
 
   const results = useMemo(
     () => browseProducts(products, { query, categoryId, sort, filters }),
@@ -93,21 +106,24 @@ export default function CompareScreen() {
         <SearchBox value={query} onChangeText={setQuery} placeholder="Search products, brands, sizes…" />
       </View>
 
-      <FlatList
-        ref={chipList}
+      <ScrollView
+        ref={chipScroll}
         horizontal
         showsHorizontalScrollIndicator={false}
-        data={categoryOptions}
-        keyExtractor={(c) => c.id}
+        style={styles.chipScroll}
         contentContainerStyle={styles.chipRow}
-        style={{ flexGrow: 0 }}
-        onScrollToIndexFailed={(info) =>
-          chipList.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true })
-        }
-        renderItem={({ item }) => (
-          <Chip label={item.name} emoji={item.emoji} selected={categoryId === item.id} onPress={() => setCategoryId(item.id)} />
-        )}
-      />
+      >
+        {categoryOptions.map((c) => (
+          <View
+            key={c.id}
+            onLayout={(e) => {
+              chipX.current[c.id] = e.nativeEvent.layout.x;
+            }}
+          >
+            <Chip label={c.name} emoji={c.emoji} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+          </View>
+        ))}
+      </ScrollView>
 
       <View style={styles.summary}>
         <Txt variant="small" tone="textMuted" style={{ flex: 1 }}>
