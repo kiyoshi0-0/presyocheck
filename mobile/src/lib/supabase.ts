@@ -1,6 +1,6 @@
 // src/lib/supabase.ts
 // The ONE place where the app connects to Supabase. Every screen imports `supabase` from here.
-import 'expo-sqlite/localStorage/install'; // gives the app a place to remember the login session
+import 'expo-sqlite/localStorage/install'; // gives the phone a place to remember the login session
 import { createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
@@ -14,9 +14,34 @@ if (!supabaseUrl || !supabasePublishableKey) {
   );
 }
 
+type SimpleStorage = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+};
+
+// A tiny in-memory stand-in. Build tools load this file on a server, which has no
+// localStorage, and this keeps them from crashing. It is never used on a real phone.
+function makeMemoryStorage(): SimpleStorage {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+    removeItem: (key) => {
+      data.delete(key);
+    },
+  };
+}
+
+// `typeof` never crashes, even when localStorage does not exist.
+const storage: SimpleStorage =
+  typeof localStorage !== 'undefined' ? localStorage : makeMemoryStorage();
+
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
-    storage: localStorage,
+    storage,
     autoRefreshToken: true, // keeps users signed in by renewing their session
     persistSession: true,
     detectSessionInUrl: false, // we are an app, not a website
